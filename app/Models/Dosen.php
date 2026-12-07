@@ -47,6 +47,7 @@ class Dosen extends Model
     public const SUMBER_METRIK = [
         'crawling' => 'halaman profil SINTA',
         'api' => 'API SINTA',
+        'tempel' => 'salinan halaman SINTA dari dosen',
         'manual' => 'isian dosen',
     ];
 

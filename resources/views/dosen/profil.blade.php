@@ -71,6 +71,25 @@
                             <div class="mt-4 space-y-3" x-show="! ubah">
                                 @if ($dosen)
                                     <x-secondary-button ikon="edit-3" x-on:click="ubah = true">Isi atau koreksi manual</x-secondary-button>
+                                    <details class="rounded-md border border-gray-200 p-3" @if ($errors->getBag('tempel')->any()) open @endif>
+                                        <summary class="cursor-pointer text-sm font-medium text-gray-800">Tempel dari halaman SINTA</summary>
+                                        <form method="POST" action="{{ route('profil-dosen.metrik-sinta.tempel') }}" class="mt-3 space-y-2">
+                                            @csrf
+                                            <p class="text-xs text-gray-500">
+                                                Buka
+                                                @if ($dosen->sinta_id)
+                                                    <a href="{{ \App\Services\Sinta::urlProfil($dosen->sinta_id) }}" target="_blank" rel="noopener" class="text-indigo-700 hover:underline">profil SINTA Anda</a>
+                                                @else
+                                                    profil SINTA Anda
+                                                @endif
+                                                di browser, tekan Ctrl+A lalu Ctrl+C, kemudian tempel di sini. Skor, h-index, dan sitasi dibaca otomatis.
+                                            </p>
+                                            <x-input-label for="teks_sinta" value="Teks halaman profil SINTA" class="sr-only" />
+                                            <textarea id="teks_sinta" name="teks_sinta" rows="4" class="block w-full border-gray-300 rounded-md shadow-sm text-sm" placeholder="Tempel teks halaman profil SINTA di sini">{{ old('teks_sinta') }}</textarea>
+                                            <x-input-error :messages="$errors->tempel->get('teks_sinta')" />
+                                            <x-primary-button ikon="clipboard">Baca dan simpan</x-primary-button>
+                                        </form>
+                                    </details>
                                 @else
                                     <p class="text-sm text-gray-600">Simpan formulir profil terlebih dahulu untuk mengisi metrik.</p>
                                 @endif
@@ -84,7 +103,7 @@
                                         @csrf
                                         <x-primary-button ikon="refresh-cw">Perbarui dari SINTA</x-primary-button>
                                     </form>
-                                    <p class="text-xs text-gray-500">Bisa dipakai sekali sebulan, termasuk bila SINTA menolak, agar tidak membebani server SINTA.</p>
+                                    <p class="text-xs text-gray-500">Bisa dipakai sekali sebulan, termasuk bila SINTA menolak, agar tidak membebani server SINTA. Bila ditolak, pakai "Tempel dari halaman SINTA".</p>
                                 @endif
                             </div>
                         </div>

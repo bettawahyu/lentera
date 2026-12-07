@@ -174,6 +174,70 @@ class Sinta
     }
 
     /**
+     * Reads the figures from the text of a profile page that the lecturer opened in their own
+     * browser and copied (select all, copy). The app sends nothing to SINTA for this.
+     *
+     * @param  string|null  $sintaId  the lecturer's SINTA ID, to refuse another author's page
+     * @return array{skor_sinta: float|null, h_index_scopus: int|null, h_index_scholar: int|null, sitasi_scopus: int|null, sitasi_scholar: int|null}
+     *
+     * @throws RuntimeException when the text holds no figures, or is another author's profile
+     */
+    public static function bacaTeks(string $teks, ?string $sintaId = null): array
+    {
+        $teks = str_replace(["\r\n", "\r", "\u{00A0}"], ["\n", "\n", ' '], $teks);
+        $angka = '(-|[\d][\d.,]*)';
+
+        if ($sintaId !== null && preg_match('/SINTA\s*ID\s*:?\s*(\d+)/i', $teks, $m) && $m[1] !== $sintaId) {
+            throw new RuntimeException("Teks yang ditempel adalah profil SINTA ID {$m[1]}, bukan ID SINTA Anda ({$sintaId}).");
+        }
+
+        // The score sits just before its label ("1,234.5 SINTA Score Overall"), or just after it.
+        $skor = preg_match('/'.$angka.'\s*SINTA\s+Score\s+Overall/i', $teks, $m)
+            || preg_match('/SINTA\s+Score\s+Overall\s*:?\s*'.$angka.'/i', $teks, $m)
+            ? self::bilangan($m[1], desimal: true) : null;
+
+        // Columns in the order of the heading row, else SINTA's usual Scopus, GScholar, WOS.
+        $kolom = self::KOLOM;
+        if (preg_match('/^.*scopus.*scholar.*$|^.*scholar.*scopus.*$/im', $teks, $m)) {
+            $posisi = array_filter([
+                'scopus' => stripos($m[0], 'scopus'),
+                'scholar' => stripos($m[0], 'scholar'),
+                'wos' => stripos($m[0], 'wos'),
+            ], fn ($p) => $p !== false);
+            asort($posisi);
+            $kolom = array_keys($posisi);
+        }
+
+        $baris = function (string $label) use ($teks, $angka, $kolom): array {
+            if (! preg_match('/(?:^|\n)[ \t]*'.$label.'[ \t]*:?\s+'.$angka.'(?:\s+'.$angka.')?(?:\s+'.$angka.')?/i', $teks, $m)) {
+                return [];
+            }
+            $nilai = [];
+            foreach ($kolom as $i => $nama) {
+                $nilai[$nama] = isset($m[$i + 1]) && $m[$i + 1] !== '' ? self::bilangan($m[$i + 1]) : null;
+            }
+
+            return $nilai;
+        };
+        $hIndex = $baris('H-?\s?Index');
+        $sitasi = $baris('Citations?');
+
+        $metrik = [
+            'skor_sinta' => $skor,
+            'h_index_scopus' => $hIndex['scopus'] ?? null,
+            'h_index_scholar' => $hIndex['scholar'] ?? null,
+            'sitasi_scopus' => $sitasi['scopus'] ?? null,
+            'sitasi_scholar' => $sitasi['scholar'] ?? null,
+        ];
+
+        if (array_filter($metrik, fn ($n) => $n !== null) === []) {
+            throw new RuntimeException('Skor atau h-index tidak ditemukan di teks yang ditempel. Buka profil SINTA Anda, tekan Ctrl+A lalu Ctrl+C, dan tempel semuanya.');
+        }
+
+        return $metrik;
+    }
+
+    /**
      * A number as SINTA prints it, such as "1,234" or "-" for none.
      */
     private static function bilangan(string $teks, bool $desimal = false): int|float|null

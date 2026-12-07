@@ -292,3 +292,59 @@ test('a sync waiting for its slot is refused without calling SINTA', function ()
     $this->actingAs($user)->post(route('profil-dosen.sinkron-sinta'))->assertSessionHas('peringatan');
     Http::assertNothingSent();
 });
+
+/** The page text as a browser copies it with select all: tabs between cells, the score above its label. */
+function teksSalinanSinta(string $id = '6012345'): string
+{
+    return "SINTA\r\nAuthors\r\nANI LESTARI\r\nPoliteknik Contoh\r\nS1 - Informatika\r\nSINTA ID : {$id}\r\n"
+        ."1,234.5\r\nSINTA Score Overall\r\n456\r\nSINTA Score 3Yr\r\n789\r\nAffil Score\r\n"
+        ."\tScopus\tGScholar\tWOS\r\nArticle\t12\t48\t3\r\nCitation\t87\t1,502\t20\r\nCited Document\t9\t40\t2\r\n"
+        ."H-Index\t5\t17\t2\r\ni10-Index\t3\t25\t0\r\nG-Index\t1\t1\t0\r\n";
+}
+
+test('figures are read from the text of a profile page copied in the browser', function () {
+    expect(Sinta::bacaTeks(teksSalinanSinta(), '6012345'))->toBe([
+        'skor_sinta' => 1234.5,
+        'h_index_scopus' => 5,
+        'h_index_scholar' => 17,
+        'sitasi_scopus' => 87,
+        'sitasi_scholar' => 1502,
+    ]);
+
+    // Cells copied one per line, and columns in another order, are read too.
+    expect(Sinta::bacaTeks("GScholar Scopus\nH-Index\n17\n5\nCitation\n-\n87\n"))->toMatchArray([
+        'h_index_scopus' => 5,
+        'h_index_scholar' => 17,
+        'sitasi_scopus' => 87,
+        'sitasi_scholar' => null,
+    ]);
+});
+
+test('a lecturer pastes their SINTA page without the app calling SINTA', function () {
+    Http::fake();
+    $user = dosenSinta(['sinkron_terakhir_at' => now()]);
+
+    $this->actingAs($user)->get(route('profil-dosen.edit'))->assertSee('Tempel dari halaman SINTA');
+    $this->actingAs($user)->post(route('profil-dosen.metrik-sinta.tempel'), ['teks_sinta' => teksSalinanSinta()])
+        ->assertRedirect(route('profil-dosen.edit'))->assertSessionHas('status');
+
+    $dosen = $user->dosen->fresh();
+    expect((float) $dosen->skor_sinta)->toBe(1234.5)
+        ->and($dosen->sitasi_scholar)->toBe(1502)
+        ->and($dosen->sumber_metrik)->toBe('tempel')
+        ->and($dosen->keteranganMetrik())->toStartWith('salinan halaman SINTA dari dosen, ');
+    Http::assertNothingSent();
+});
+
+test('pasted text of another profile or without figures is refused and nothing changes', function (string $teks) {
+    $user = dosenSinta(['h_index_scholar' => 4]);
+
+    $this->actingAs($user)->post(route('profil-dosen.metrik-sinta.tempel'), ['teks_sinta' => $teks])
+        ->assertSessionHasErrorsIn('tempel', 'teks_sinta');
+
+    expect($user->dosen->fresh()->h_index_scholar)->toBe(4);
+})->with([
+    'another author' => [teksSalinanSinta('6099999')],
+    'no figures' => ['Halaman tidak ditemukan'],
+    'empty' => [''],
+]);

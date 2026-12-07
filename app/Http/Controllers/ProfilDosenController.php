@@ -143,6 +143,33 @@ class ProfilDosenController extends Controller
     }
 
     /**
+     * Reads the figures from the text of the SINTA profile page that the lecturer opened and
+     * copied in their own browser. Nothing is sent to SINTA, so it is not limited to once a month.
+     */
+    public function tempelMetrik(Request $request): RedirectResponse
+    {
+        $dosen = $request->user()->dosen;
+        $kembali = redirect()->route('profil-dosen.edit');
+        if ($dosen === null) {
+            return $kembali->with('gagal', 'Simpan profil dosen terlebih dahulu.');
+        }
+
+        $request->validateWithBag('tempel', ['teks_sinta' => ['required', 'string', 'max:200000']], [
+            'teks_sinta.required' => 'Tempel teks halaman profil SINTA Anda terlebih dahulu.',
+        ]);
+
+        try {
+            $metrik = Sinta::bacaTeks($request->input('teks_sinta'), $dosen->sinta_id);
+        } catch (RuntimeException $e) {
+            return $kembali->withErrors(['teks_sinta' => $e->getMessage()], 'tempel')->withInput();
+        }
+
+        $dosen->update($metrik + ['sumber_metrik' => 'tempel', 'metrik_diperbarui_at' => now()]);
+
+        return $kembali->with('status', 'Metrik SINTA diambil dari teks yang ditempel. Periksa angkanya; bila ada yang keliru, koreksi lewat isian manual.');
+    }
+
+    /**
      * Copies the score, h-index and citations from the lecturer's SINTA profile: through the
      * SINTA API once it is set up, else by reading the public profile page once, as a named bot.
      * Lecturers sync their own profile at most once a month (Dosen::JEDA_SINKRON_SINTA_BULAN),
@@ -177,7 +204,7 @@ class ProfilDosenController extends Controller
             Log::warning('Sinkron SINTA gagal', ['dosen_id' => $dosen->id, 'sinta_id' => $dosen->sinta_id, 'sumber' => $sumber, 'pesan' => $e->getMessage()]);
 
             return $kembali->with('gagal', 'Sinkron SINTA gagal: '.$e->getMessage().' Data sebelumnya tetap tersimpan. '
-                .'Anda dapat mengisi metrik secara manual dari profil SINTA Anda; sinkron berikutnya tersedia mulai '
+                .'Anda dapat memakai "Tempel dari halaman SINTA" atau mengisi metrik secara manual; sinkron berikutnya tersedia mulai '
                 .$dosen->sinkronSintaBerikutnya()->translatedFormat('d F Y').'.');
         }
 
