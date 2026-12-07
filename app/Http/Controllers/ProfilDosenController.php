@@ -157,13 +157,19 @@ class ProfilDosenController extends Controller
         if ($dosen?->sinta_id === null) {
             return $kembali->with('gagal', 'Isi dan simpan ID SINTA terlebih dahulu.');
         }
-        if ($berikutnya = $dosen->sinkronSintaBerikutnya()) {
-            return $kembali->with('peringatan', 'Sinkron SINTA berikutnya tersedia mulai '.$berikutnya->translatedFormat('d F Y').'.');
+        // The month's slot is taken before asking, in one conditional update, so a refusal, an
+        // error or a second request sent at the same moment cannot reach SINTA again this month.
+        $sekarang = now();
+        $diambil = Dosen::whereKey($dosen->id)
+            ->where(fn ($q) => $q->whereNull('sinkron_terakhir_at')
+                ->orWhere('sinkron_terakhir_at', '<=', $sekarang->copy()->subMonthsNoOverflow(Dosen::JEDA_SINKRON_SINTA_BULAN)))
+            ->update(['sinkron_terakhir_at' => $sekarang]);
+        $dosen->refresh();
+        if ($diambil === 0) {
+            return $kembali->with('peringatan', 'Sinkron SINTA berikutnya tersedia mulai '.$dosen->sinkronSintaBerikutnya()?->translatedFormat('d F Y').'.');
         }
 
         $sumber = Sinta::sumber();
-        // Counted before asking, so a refusal or an error does not let the lecturer ask again this month.
-        $dosen->update(['sinkron_terakhir_at' => now()]);
 
         try {
             $metrik = $sinta->ambilMetrik($dosen->sinta_id);

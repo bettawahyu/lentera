@@ -273,3 +273,22 @@ test('a pasted SINTA profile link is stored as its ID, and a new ID clears the o
     $this->actingAs($user)->put(route('profil-dosen.update'), ['nama' => 'Ani', 'sinta_id' => 'abc'])
         ->assertSessionHasErrors('sinta_id');
 });
+
+test('a page whose table labels are not recognised keeps the figures already stored', function () {
+    Http::fake(['*' => Http::response('<table class="stat-table"><tbody><tr><td>Lainnya</td><td>1</td><td>2</td></tr></tbody></table>')]);
+    $user = dosenSinta(['h_index_scholar' => 4]);
+
+    $this->actingAs($user)->post(route('profil-dosen.sinkron-sinta'))->assertSessionHas('gagal');
+
+    expect($user->dosen->fresh()->h_index_scholar)->toBe(4);
+});
+
+test('a sync waiting for its slot is refused without calling SINTA', function () {
+    Http::fake();
+    $user = dosenSinta();
+    // Another request took the slot after this one loaded the lecturer.
+    Dosen::whereKey($user->dosen->id)->update(['sinkron_terakhir_at' => now()]);
+
+    $this->actingAs($user)->post(route('profil-dosen.sinkron-sinta'))->assertSessionHas('peringatan');
+    Http::assertNothingSent();
+});

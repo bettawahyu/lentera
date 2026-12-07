@@ -157,13 +157,20 @@ class Sinta
             throw new RuntimeException('Data metrik tidak ditemukan di halaman SINTA. Periksa ID SINTA Anda; bila sudah benar, tampilan SINTA mungkin berubah.');
         }
 
-        return [
+        $metrik = [
             'skor_sinta' => $skor->length > 0 ? self::bilangan($skor->item(0)->textContent, desimal: true) : null,
             'h_index_scopus' => $tabel['hindex']['scopus'] ?? null,
             'h_index_scholar' => $tabel['hindex']['scholar'] ?? null,
             'sitasi_scopus' => $tabel['citation']['scopus'] ?? $tabel['citations']['scopus'] ?? null,
             'sitasi_scholar' => $tabel['citation']['scholar'] ?? $tabel['citations']['scholar'] ?? null,
         ];
+
+        // A table whose labels changed would otherwise be stored as empty figures over good ones.
+        if (array_filter($metrik, fn ($n) => $n !== null) === []) {
+            throw new RuntimeException('Metrik di halaman SINTA tidak dikenali; tampilan SINTA mungkin berubah.');
+        }
+
+        return $metrik;
     }
 
     /**
