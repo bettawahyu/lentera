@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
     'alamat', 'status_pernikahan', 'tmt_dosen',
     'sertifikasi_dosen', 'no_serdos', 'tahun_serdos', 'pekerti', 'tahun_pekerti', 'applied_approach', 'tahun_applied_approach',
     'scopus_author_id', 'google_scholar_id', 'orcid', 'skor_sinta', 'h_index_scopus', 'h_index_scholar',
-    'sitasi_scopus', 'sitasi_scholar', 'sinkron_terakhir_at'])]
+    'sitasi_scopus', 'sitasi_scholar', 'sumber_metrik', 'metrik_diperbarui_at', 'sinkron_terakhir_at'])]
 class Dosen extends Model
 {
     /** @use HasFactory<DosenFactory> */
@@ -37,8 +37,19 @@ class Dosen extends Model
         'cerai_mati' => 'Cerai mati',
     ];
 
-    /** Days a lecturer waits between two SINTA syncs, to go easy on SINTA. */
-    public const JEDA_SINKRON_SINTA = 14;
+    /** Months a lecturer waits between two requests to SINTA, to go easy on SINTA. */
+    public const JEDA_SINKRON_SINTA_BULAN = 1;
+
+    /** The SINTA figures stored on the lecturer. */
+    public const METRIK_SINTA = ['skor_sinta', 'h_index_scopus', 'h_index_scholar', 'sitasi_scopus', 'sitasi_scholar'];
+
+    /** Where the stored SINTA figures came from. */
+    public const SUMBER_METRIK = [
+        'crawling' => 'halaman profil SINTA',
+        'api' => 'API SINTA',
+        'tempel' => 'salinan halaman SINTA dari dosen',
+        'manual' => 'isian dosen',
+    ];
 
     protected $table = 'dosen';
 
@@ -56,6 +67,7 @@ class Dosen extends Model
             'applied_approach' => 'boolean',
             'skor_sinta' => 'decimal:2',
             'sinkron_terakhir_at' => 'datetime',
+            'metrik_diperbarui_at' => 'datetime',
         ];
     }
 
@@ -113,12 +125,26 @@ class Dosen extends Model
 
     /**
      * When the lecturer may sync from SINTA again; null when they may now.
+     * Every request sent to SINTA counts, even one SINTA refused.
      */
     public function sinkronSintaBerikutnya(): ?Carbon
     {
-        $berikutnya = $this->sinkron_terakhir_at?->copy()->addDays(self::JEDA_SINKRON_SINTA);
+        $berikutnya = $this->sinkron_terakhir_at?->copy()->addMonthsNoOverflow(self::JEDA_SINKRON_SINTA_BULAN);
 
         return $berikutnya?->isFuture() ? $berikutnya : null;
+    }
+
+    /**
+     * Where the figures came from and when, such as "halaman profil SINTA, 7 Desember 2026".
+     */
+    public function keteranganMetrik(): ?string
+    {
+        if ($this->sumber_metrik === null && $this->metrik_diperbarui_at === null) {
+            return null;
+        }
+
+        return collect([self::SUMBER_METRIK[$this->sumber_metrik] ?? null, $this->metrik_diperbarui_at?->translatedFormat('d F Y')])
+            ->filter()->implode(', ');
     }
 
     public function namaLengkap(): string
