@@ -29,9 +29,12 @@ return [
     ],
 
     'sinta' => [
-        // Public site, for links to a lecturer's profile.
+        // Public site: links to a lecturer's profile, and the page read until the API is set up.
         'url' => env('SINTA_URL', 'https://sinta.kemdiktisaintek.go.id'),
-        // Official API account issued by the SINTA team; syncing is off until it is filled in.
+        // How the app names itself to SINTA when reading a profile page; empty uses
+        // "<APP_NAME>Bot/1.0 (+<APP_URL>; ...)". Keep it an honest bot name, never a browser's.
+        'user_agent' => env('SINTA_USER_AGENT'),
+        // Official API account issued by the SINTA team; once filled in, syncing uses the API.
         'api' => [
             'url' => env('SINTA_API_URL', 'http://apisinta.kemdikbud.go.id'),
             'env' => env('SINTA_API_ENV', 'prod'),

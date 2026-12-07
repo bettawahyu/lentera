@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
@@ -11,14 +13,18 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
- * A lecturer's metrics from the official SINTA API (manual V3): log in with the
- * campus account, then read the author's profile by SINTA ID. The API is only
- * used once the SINTA team has issued the account and registered the server's
- * IP; until SINTA_API_* is filled in, syncing stays off.
+ * A lecturer's metrics from SINTA. Once the SINTA team has issued the campus an
+ * API account (manual V3) and SINTA_API_* is filled in, the official API is
+ * used. Until then the public profile page is read, as an openly named bot
+ * (see userAgent()): the app never poses as a browser, and when SINTA refuses
+ * it the lecturer is told and nothing is retried.
  */
 class Sinta
 {
     private const CACHE_TOKEN = 'sinta-api-token';
+
+    /** Columns of the Scopus / GScholar / WoS table on the profile page, in SINTA's usual order. */
+    private const KOLOM = ['scopus', 'scholar', 'wos'];
 
     public static function urlProfil(string $sintaId): string
     {
@@ -39,7 +45,26 @@ class Sinta
     }
 
     /**
-     * Whether the SINTA team's account is filled in, so syncing can be offered.
+     * How a sync reads SINTA now: "api" once the API account is filled in, else "crawling".
+     */
+    public static function sumber(): string
+    {
+        return self::aktif() ? 'api' : 'crawling';
+    }
+
+    /**
+     * The name the app gives SINTA when reading a profile page: who it is and
+     * where to find it, so SINTA can tell it is a bot and contact the campus.
+     */
+    public static function userAgent(): string
+    {
+        return config('services.sinta.user_agent')
+            ?: sprintf('%sBot/1.0 (+%s; sinkron metrik dosen, maksimal 1x per bulan per dosen)',
+                preg_replace('/[^A-Za-z0-9]/', '', (string) config('app.name')) ?: 'Sisfotabmas', config('app.url'));
+    }
+
+    /**
+     * Whether the SINTA team's API account is filled in.
      */
     public static function aktif(): bool
     {
@@ -49,18 +74,118 @@ class Sinta
     }
 
     /**
-     * The metrics stored on the lecturer, read from the author's SINTA profile.
+     * The metrics stored on the lecturer, through the API when it is set up, else from the profile page.
      *
      * @return array{skor_sinta: float|null, h_index_scopus: int|null, h_index_scholar: int|null, sitasi_scopus: int|null, sitasi_scholar: int|null}
      *
-     * @throws RuntimeException when the API is off, cannot be reached or does not know the author
+     * @throws RuntimeException when SINTA cannot be reached, refuses, or does not know the author
      */
     public function ambilMetrik(string $sintaId): array
     {
-        if (! self::aktif()) {
-            throw new RuntimeException('Koneksi API SINTA belum diaktifkan.');
+        return self::aktif() ? $this->dariApi($sintaId) : $this->dariHalaman($sintaId);
+    }
+
+    /**
+     * One GET of the public profile page. A refusal is reported as it is, never retried or worked around.
+     *
+     * @return array{skor_sinta: float|null, h_index_scopus: int|null, h_index_scholar: int|null, sitasi_scopus: int|null, sitasi_scholar: int|null}
+     */
+    public function dariHalaman(string $sintaId): array
+    {
+        try {
+            $respons = Http::timeout(20)->withUserAgent(self::userAgent())->accept('text/html')->get(self::urlProfil($sintaId));
+        } catch (ConnectionException $e) {
+            throw new RuntimeException('Halaman SINTA tidak dapat dihubungi.', previous: $e);
         }
 
+        return match (true) {
+            $respons->successful() => $this->bacaProfil($respons->body()),
+            $respons->status() === 404 => throw new RuntimeException('Profil SINTA dengan ID ini tidak ditemukan.'),
+            in_array($respons->status(), [401, 403], true) => throw new RuntimeException("SINTA menolak permintaan dari aplikasi ini (kode {$respons->status()})."),
+            $respons->status() === 429 => throw new RuntimeException('SINTA meminta aplikasi mengurangi permintaan (kode 429).'),
+            default => throw new RuntimeException("SINTA menjawab dengan kode {$respons->status()}."),
+        };
+    }
+
+    /**
+     * Reads the score and the Scopus / GScholar table from a profile page.
+     *
+     * @return array{skor_sinta: float|null, h_index_scopus: int|null, h_index_scholar: int|null, sitasi_scopus: int|null, sitasi_scholar: int|null}
+     *
+     * @throws RuntimeException when the page has neither the score nor the metrics table
+     */
+    public function bacaProfil(string $html): array
+    {
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET);
+        $xpath = new DOMXPath($dom);
+
+        // The first score is "SINTA Score Overall"; the others are 3-year and affiliation scores.
+        $skor = $xpath->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' stat-profile ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' pr-num ')]");
+
+        // Columns are found by their headings, falling back to SINTA's usual order.
+        $statTable = "//table[contains(concat(' ', normalize-space(@class), ' '), ' stat-table ')]";
+        $kolom = self::KOLOM;
+        $judul = $xpath->query($statTable.'//thead//th');
+        if ($judul->length > 1) {
+            $dariJudul = [];
+            foreach ($judul as $i => $th) {
+                $teks = strtolower($th->textContent);
+                $nama = str_contains($teks, 'scopus') ? 'scopus' : (str_contains($teks, 'scholar') ? 'scholar' : (str_contains($teks, 'wos') ? 'wos' : null));
+                if ($nama !== null) {
+                    $dariJudul[$i - 1] = $nama;
+                }
+            }
+            if (in_array('scopus', $dariJudul, true) && in_array('scholar', $dariJudul, true)) {
+                $kolom = $dariJudul;
+            }
+        }
+
+        $tabel = [];
+        foreach ($xpath->query($statTable.'//tbody/tr') as $tr) {
+            $sel = $xpath->query('./td', $tr);
+            if ($sel->length < 3) {
+                continue;
+            }
+            $label = strtolower(preg_replace('/[^a-z0-9]/i', '', $sel->item(0)->textContent));
+            foreach ($kolom as $i => $nama) {
+                $tabel[$label][$nama] = $sel->item($i + 1) ? self::bilangan($sel->item($i + 1)->textContent) : null;
+            }
+        }
+
+        if ($skor->length === 0 && $tabel === []) {
+            throw new RuntimeException('Data metrik tidak ditemukan di halaman SINTA. Periksa ID SINTA Anda; bila sudah benar, tampilan SINTA mungkin berubah.');
+        }
+
+        return [
+            'skor_sinta' => $skor->length > 0 ? self::bilangan($skor->item(0)->textContent, desimal: true) : null,
+            'h_index_scopus' => $tabel['hindex']['scopus'] ?? null,
+            'h_index_scholar' => $tabel['hindex']['scholar'] ?? null,
+            'sitasi_scopus' => $tabel['citation']['scopus'] ?? $tabel['citations']['scopus'] ?? null,
+            'sitasi_scholar' => $tabel['citation']['scholar'] ?? $tabel['citations']['scholar'] ?? null,
+        ];
+    }
+
+    /**
+     * A number as SINTA prints it, such as "1,234" or "-" for none.
+     */
+    private static function bilangan(string $teks, bool $desimal = false): int|float|null
+    {
+        $teks = str_replace(',', '', trim($teks));
+        if (! is_numeric($teks)) {
+            return null;
+        }
+
+        return $desimal ? round((float) $teks, 2) : (int) $teks;
+    }
+
+    /**
+     * The author's profile from the SINTA API.
+     *
+     * @return array{skor_sinta: float|null, h_index_scopus: int|null, h_index_scholar: int|null, sitasi_scopus: int|null, sitasi_scholar: int|null}
+     */
+    public function dariApi(string $sintaId): array
+    {
         $profil = $this->kirim("/author/profile/id/{$sintaId}");
         $metrik = self::petakan($profil->json() ?? []);
 

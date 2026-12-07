@@ -179,7 +179,8 @@ class DataDosen
             'H-index Scholar' => $d->h_index_scholar,
             'Sitasi Scopus' => $d->sitasi_scopus,
             'Sitasi Scholar' => $d->sitasi_scholar,
-            'Sinkron SINTA terakhir' => $d->sinkron_terakhir_at?->format('Y-m-d'),
+            'Sumber metrik SINTA' => Dosen::SUMBER_METRIK[$d->sumber_metrik] ?? null,
+            'Metrik SINTA diperbarui' => $d->metrik_diperbarui_at?->format('Y-m-d'),
         ];
     }
 }

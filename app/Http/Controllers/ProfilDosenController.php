@@ -15,9 +15,6 @@ use RuntimeException;
 
 class ProfilDosenController extends Controller
 {
-    /** Columns filled from the SINTA profile. */
-    private const METRIK_SINTA = ['skor_sinta', 'h_index_scopus', 'h_index_scholar', 'sitasi_scopus', 'sitasi_scholar'];
-
     public function edit(Request $request): View
     {
         $dosen = $request->user()->dosen?->load('riwayatPendidikan');
@@ -96,9 +93,14 @@ class ProfilDosenController extends Controller
             $data['tahun_applied_approach'] = null;
         }
 
-        // Metrics of another SINTA profile no longer apply, and the new one may be synced at once.
-        if ($user->dosen !== null && $user->dosen->sinta_id !== $data['sinta_id']) {
-            $data += array_fill_keys(self::METRIK_SINTA, null) + ['sinkron_terakhir_at' => null];
+        // Synced figures of another SINTA profile no longer apply, and the new one may be synced at once.
+        // Figures the lecturer typed in are theirs, so they stay.
+        $lama = $user->dosen;
+        if ($lama !== null && $lama->sinta_id !== $data['sinta_id']) {
+            $data['sinkron_terakhir_at'] = null;
+            if ($lama->sinta_id !== null && $lama->sumber_metrik !== 'manual') {
+                $data += array_fill_keys(Dosen::METRIK_SINTA, null) + ['sumber_metrik' => null, 'metrik_diperbarui_at' => null];
+            }
         }
 
         // Saving the lecturer also renames the account (Dosen::booted).
@@ -108,18 +110,50 @@ class ProfilDosenController extends Controller
     }
 
     /**
-     * Copies the score, h-index and citations from the lecturer's SINTA profile, through the SINTA API.
-     * Lecturers sync their own profile, at most once per Dosen::JEDA_SINKRON_SINTA days;
-     * a failed sync keeps the figures already stored.
+     * The lecturer's own entry of their SINTA figures, also to correct a sync.
+     * It does not change when they may next sync.
+     */
+    public function updateMetrik(Request $request): RedirectResponse
+    {
+        $dosen = $request->user()->dosen;
+        if ($dosen === null) {
+            return redirect()->route('profil-dosen.edit')->with('gagal', 'Simpan profil dosen terlebih dahulu.');
+        }
+
+        $data = $request->validateWithBag('metrik', [
+            'skor_sinta' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'h_index_scopus' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'h_index_scholar' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'sitasi_scopus' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'sitasi_scholar' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+        ], [], [
+            'skor_sinta' => 'skor SINTA',
+            'h_index_scopus' => 'h-index Scopus',
+            'h_index_scholar' => 'h-index Scholar',
+            'sitasi_scopus' => 'sitasi Scopus',
+            'sitasi_scholar' => 'sitasi Scholar',
+        ]);
+
+        $dosen->fill($data);
+        if ($dosen->isDirty(Dosen::METRIK_SINTA)) {
+            $dosen->fill(['sumber_metrik' => 'manual', 'metrik_diperbarui_at' => now()])->save();
+        }
+
+        return redirect()->route('profil-dosen.edit')->with('status', 'Metrik SINTA tersimpan.');
+    }
+
+    /**
+     * Copies the score, h-index and citations from the lecturer's SINTA profile: through the
+     * SINTA API once it is set up, else by reading the public profile page once, as a named bot.
+     * Lecturers sync their own profile at most once a month (Dosen::JEDA_SINKRON_SINTA_BULAN),
+     * and a refused request counts too, so SINTA is never asked again sooner. A failed sync
+     * keeps the figures already stored.
      */
     public function sinkronSinta(Request $request, Sinta $sinta): RedirectResponse
     {
         $dosen = $request->user()->dosen;
         $kembali = redirect()->route('profil-dosen.edit');
 
-        if (! Sinta::aktif()) {
-            return $kembali->with('gagal', 'Sinkron SINTA belum aktif; kampus masih menunggu akses API dari SINTA.');
-        }
         if ($dosen?->sinta_id === null) {
             return $kembali->with('gagal', 'Isi dan simpan ID SINTA terlebih dahulu.');
         }
@@ -127,15 +161,21 @@ class ProfilDosenController extends Controller
             return $kembali->with('peringatan', 'Sinkron SINTA berikutnya tersedia mulai '.$berikutnya->translatedFormat('d F Y').'.');
         }
 
+        $sumber = Sinta::sumber();
+        // Counted before asking, so a refusal or an error does not let the lecturer ask again this month.
+        $dosen->update(['sinkron_terakhir_at' => now()]);
+
         try {
             $metrik = $sinta->ambilMetrik($dosen->sinta_id);
         } catch (RuntimeException $e) {
-            Log::warning('Sinkron SINTA gagal', ['dosen_id' => $dosen->id, 'sinta_id' => $dosen->sinta_id, 'pesan' => $e->getMessage()]);
+            Log::warning('Sinkron SINTA gagal', ['dosen_id' => $dosen->id, 'sinta_id' => $dosen->sinta_id, 'sumber' => $sumber, 'pesan' => $e->getMessage()]);
 
-            return $kembali->with('gagal', 'Sinkron SINTA gagal: '.$e->getMessage().' Data sebelumnya tetap tersimpan; coba lagi nanti.');
+            return $kembali->with('gagal', 'Sinkron SINTA gagal: '.$e->getMessage().' Data sebelumnya tetap tersimpan. '
+                .'Anda dapat mengisi metrik secara manual dari profil SINTA Anda; sinkron berikutnya tersedia mulai '
+                .$dosen->sinkronSintaBerikutnya()->translatedFormat('d F Y').'.');
         }
 
-        $dosen->update($metrik + ['sinkron_terakhir_at' => now()]);
+        $dosen->update($metrik + ['sumber_metrik' => $sumber, 'metrik_diperbarui_at' => now()]);
 
         return $kembali->with('status', 'Data SINTA diperbarui.');
     }

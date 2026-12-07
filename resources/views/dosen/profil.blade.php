@@ -13,20 +13,27 @@
                         @include('profile.partials.update-photo-form', ['user' => auth()->user()])
                     </x-kartu>
                     <x-kartu judul="Metrik SINTA" ikon="bar-chart-2">
-                        @if ($dosen?->sinta_id)
+                        @php
+                            $metrikSalah = $errors->getBag('metrik')->any();
+                        @endphp
+                        <div x-data="{ ubah: @js($metrikSalah) }">
                             <p class="mb-4 text-sm text-gray-600">
-                                Dari <a href="{{ \App\Services\Sinta::urlProfil($dosen->sinta_id) }}" target="_blank" rel="noopener" class="text-indigo-700 hover:underline">profil SINTA Anda</a>, termasuk h-index dan sitasi Google Scholar yang tercatat di SINTA.
-                                @if ($dosen->sinkron_terakhir_at)
-                                    Terakhir diperbarui {{ $dosen->sinkron_terakhir_at->translatedFormat('d F Y H:i') }}.
+                                @if ($dosen?->sinta_id)
+                                    Skor dan h-index dari <a href="{{ \App\Services\Sinta::urlProfil($dosen->sinta_id) }}" target="_blank" rel="noopener" class="text-indigo-700 hover:underline">profil SINTA Anda</a>, termasuk h-index dan sitasi Google Scholar yang tercatat di SINTA.
+                                @else
+                                    Skor SINTA, h-index, dan sitasi Scopus serta Google Scholar.
+                                @endif
+                                @if ($keterangan = $dosen?->keteranganMetrik())
+                                    <span class="block mt-1">Sumber data: {{ $keterangan }}.</span>
                                 @endif
                             </p>
-                            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+                            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2" x-show="! ubah">
                                 @foreach ([
-                                    'Skor SINTA' => $dosen->skor_sinta === null ? null : number_format((float) $dosen->skor_sinta, 2, ',', '.'),
-                                    'H-index Scopus' => $dosen->h_index_scopus,
-                                    'Sitasi Scopus' => $dosen->sitasi_scopus === null ? null : number_format($dosen->sitasi_scopus, 0, ',', '.'),
-                                    'H-index Scholar' => $dosen->h_index_scholar,
-                                    'Sitasi Scholar' => $dosen->sitasi_scholar === null ? null : number_format($dosen->sitasi_scholar, 0, ',', '.'),
+                                    'Skor SINTA' => $dosen?->skor_sinta === null ? null : number_format((float) $dosen->skor_sinta, 2, ',', '.'),
+                                    'H-index Scopus' => $dosen?->h_index_scopus,
+                                    'Sitasi Scopus' => $dosen?->sitasi_scopus === null ? null : number_format($dosen->sitasi_scopus, 0, ',', '.'),
+                                    'H-index Scholar' => $dosen?->h_index_scholar,
+                                    'Sitasi Scholar' => $dosen?->sitasi_scholar === null ? null : number_format($dosen->sitasi_scholar, 0, ',', '.'),
                                 ] as $label => $nilai)
                                     <div class="rounded-md border border-gray-200 p-3">
                                         <dt class="text-xs text-gray-500">{{ $label }}</dt>
@@ -34,22 +41,53 @@
                                     </div>
                                 @endforeach
                             </dl>
-                            <div class="mt-4">
-                                @if (! \App\Services\Sinta::aktif())
-                                    <p class="text-sm text-gray-600">Sinkron dari SINTA belum aktif; kampus masih menunggu akses API dari SINTA.</p>
+
+                            @if ($dosen)
+                                <form method="POST" action="{{ route('profil-dosen.metrik-sinta') }}" class="grid grid-cols-2 gap-3" x-show="ubah" x-cloak>
+                                    @csrf
+                                    @method('PUT')
+                                    @foreach ([
+                                        'skor_sinta' => ['Skor SINTA', '0.01'],
+                                        'h_index_scopus' => ['H-index Scopus', '1'],
+                                        'sitasi_scopus' => ['Sitasi Scopus', '1'],
+                                        'h_index_scholar' => ['H-index Scholar', '1'],
+                                        'sitasi_scholar' => ['Sitasi Scholar', '1'],
+                                    ] as $kolom => [$label, $langkah])
+                                        <div @class(['col-span-2' => $kolom === 'skor_sinta'])>
+                                            <x-input-label :for="$kolom" :value="$label" />
+                                            <x-text-input :id="$kolom" :name="$kolom" type="number" min="0" :step="$langkah" class="mt-1 block w-full"
+                                                :value="old($kolom, $kolom === 'skor_sinta' && $dosen->skor_sinta !== null ? (float) $dosen->skor_sinta : $dosen->{$kolom})" />
+                                            <x-input-error :messages="$errors->metrik->get($kolom)" class="mt-1" />
+                                        </div>
+                                    @endforeach
+                                    <p class="col-span-2 text-xs text-gray-500">Salin dari profil SINTA Anda. Kosongkan yang belum ada. Tautan profil SINTA dan Google Scholar diisi di formulir profil.</p>
+                                    <div class="col-span-2 flex flex-wrap gap-2">
+                                        <x-primary-button ikon="save">Simpan metrik</x-primary-button>
+                                        <x-secondary-button x-on:click="ubah = false">Batal</x-secondary-button>
+                                    </div>
+                                </form>
+                            @endif
+
+                            <div class="mt-4 space-y-3" x-show="! ubah">
+                                @if ($dosen)
+                                    <x-secondary-button ikon="edit-3" x-on:click="ubah = true">Isi atau koreksi manual</x-secondary-button>
+                                @else
+                                    <p class="text-sm text-gray-600">Simpan formulir profil terlebih dahulu untuk mengisi metrik.</p>
+                                @endif
+
+                                @if (! $dosen?->sinta_id)
+                                    <p class="text-sm text-gray-600">Isi dan simpan ID SINTA di formulir profil untuk mengambil metrik langsung dari SINTA.</p>
                                 @elseif ($berikutnya = $dosen->sinkronSintaBerikutnya())
-                                    <p class="text-sm text-gray-600">Sinkron berikutnya tersedia mulai {{ $berikutnya->translatedFormat('d F Y') }}.</p>
+                                    <p class="text-sm text-gray-600">Ambil dari SINTA tersedia lagi mulai {{ $berikutnya->translatedFormat('d F Y') }}.</p>
                                 @else
                                     <form method="POST" action="{{ route('profil-dosen.sinkron-sinta') }}">
                                         @csrf
                                         <x-primary-button ikon="refresh-cw">Perbarui dari SINTA</x-primary-button>
                                     </form>
-                                    <p class="mt-2 text-xs text-gray-500">Setelah diperbarui, tombol ini tersedia lagi {{ \App\Models\Dosen::JEDA_SINKRON_SINTA }} hari kemudian.</p>
+                                    <p class="text-xs text-gray-500">Bisa dipakai sekali sebulan, termasuk bila SINTA menolak, agar tidak membebani server SINTA.</p>
                                 @endif
                             </div>
-                        @else
-                            <p class="text-sm text-gray-600">Isi dan simpan ID SINTA di formulir profil untuk mengambil skor SINTA, h-index, dan sitasi dari SINTA.</p>
-                        @endif
+                        </div>
                     </x-kartu>
                 </div>
 
