@@ -7,7 +7,12 @@
     <x-slot name="header">
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ AlurKarya::MENU[$jenis]['judul'] }}</h2>
-            <x-tombol-tautan :href="route('karya.'.$jenis.'.create')" ikon="plus">Tambah {{ AlurKarya::LABEL[$jenis] }}</x-tombol-tautan>
+<div class="flex flex-wrap gap-2">
+                @if ($jenis === 'publikasi')
+                    <x-tombol-tautan :href="route('karya.publikasi.orcid')" ikon="download" varian="kedua">Impor dari ORCID</x-tombol-tautan>
+                @endif
+                <x-tombol-tautan :href="route('karya.'.$jenis.'.create')" ikon="plus">Tambah {{ AlurKarya::LABEL[$jenis] }}</x-tombol-tautan>
+            </div>
         </div>
     </x-slot>
 
