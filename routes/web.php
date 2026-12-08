@@ -37,6 +37,7 @@ use App\Http\Controllers\Sistem\IntegrasiSintaController;
 use App\Http\Controllers\Sistem\JenisLuaranController;
 use App\Http\Controllers\Sistem\LogAktivitasController;
 use App\Http\Controllers\Sistem\PencadanganController;
+use App\Http\Controllers\Sistem\PengaturanEmailController;
 use App\Http\Controllers\Sistem\PenggunaController;
 use App\Http\Controllers\Sistem\PeringkatJurnalController;
 use App\Http\Controllers\Sistem\ProgramStudiController;
@@ -228,6 +229,12 @@ Route::middleware(['auth', 'verified', 'role:'.Role::ADMIN_SISTEM])->prefix('sis
         });
         Route::get('/{nama}', 'unduh')->where('nama', '[A-Za-z0-9._-]+\.zip')->name('unduh');
         Route::delete('/{nama}', 'destroy')->where('nama', '[A-Za-z0-9._-]+\.zip')->name('destroy');
+    });
+
+    Route::controller(PengaturanEmailController::class)->prefix('email')->name('email.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update');
+        Route::post('/uji', 'uji')->middleware('throttle:6,1')->name('uji');
     });
 
     Route::controller(IntegrasiSintaController::class)->prefix('sinta')->name('sinta.')->group(function () {

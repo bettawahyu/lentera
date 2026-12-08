@@ -7,8 +7,8 @@ use Illuminate\Notifications\Notification;
 
 /**
  * One notification type for the whole app: a title, a short message and the
- * page to open. It always shows in the app, and is also emailed once
- * NOTIFIKASI_EMAIL is on and the campus SMTP server is set in .env.
+ * page to open. It always shows in the app, and is also emailed once the
+ * system admin turns email notifications on in Sistem › Email.
  */
 class Pemberitahuan extends Notification
 {

@@ -7,8 +7,8 @@ return [
     | Email notifications
     |--------------------------------------------------------------------------
     |
-    | Notifications always appear in the app. Turn this on once the campus SMTP
-    | server is set in the MAIL_* variables to also send them by email.
+    | Notifications always appear in the app. The system admin turns email on in
+    | Sistem › Email (which overrides this); NOTIFIKASI_EMAIL is only the default.
     |
     */
 
