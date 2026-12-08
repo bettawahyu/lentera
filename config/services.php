@@ -28,6 +28,15 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Free public APIs for importing publications: works by DOI, and a lecturer's ORCID record.
+    'crossref' => [
+        'url' => env('CROSSREF_URL', 'https://api.crossref.org'),
+    ],
+
+    'orcid' => [
+        'url' => env('ORCID_URL', 'https://pub.orcid.org'),
+    ],
+
     'sinta' => [
         // Public site: links to a lecturer's profile, and the page read until the API is set up.
         'url' => env('SINTA_URL', 'https://sinta.kemdiktisaintek.go.id'),

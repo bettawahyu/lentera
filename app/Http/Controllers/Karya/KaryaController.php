@@ -46,7 +46,7 @@ abstract class KaryaController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
         $model = AlurKarya::JENIS[$this->jenis];
 
@@ -83,9 +83,12 @@ abstract class KaryaController extends Controller
         return redirect()->route("karya.{$this->jenis}.index")->with('status', 'Data dihapus.');
     }
 
-    private function form(Publikasi|Hki|Paten|Produk|ModulAjar $karya, Request $request): View
+    /**
+     * @param  list<array<string, mixed>>|null  $kontributor  rows to start a new entry with
+     */
+    protected function form(Publikasi|Hki|Paten|Produk|ModulAjar $karya, Request $request, ?array $kontributor = null): View
     {
-        $kontributor = $karya->exists ? $karya->kontributor->map(fn ($k) => [
+        $kontributor ??= $karya->exists ? $karya->kontributor->map(fn ($k) => [
             'dosen_id' => $k->dosen_id,
             'nama' => $k instanceof PublikasiPenulis ? $k->nama_penulis : $k->nama,
             'afiliasi' => $k->afiliasi,

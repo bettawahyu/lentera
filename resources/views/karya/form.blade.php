@@ -8,6 +8,18 @@
     <div class="py-6">
         <div class="max-w-4xl px-4 sm:px-6 lg:px-8">
             <x-pesan />
+            @if ($jenis === 'publikasi' && ! $karya->exists)
+                <x-kartu class="mb-6" ikon="download" judul="Isi otomatis dari DOI">
+                    <form method="GET" action="{{ route('karya.publikasi.create') }}" class="flex flex-wrap items-end gap-3">
+                        <div class="grow">
+                            <x-input-label for="doi_impor" value="DOI" ikon="link" />
+                            <x-text-input id="doi_impor" name="doi" class="mt-1 block w-full" placeholder="10.1234/abcd atau https://doi.org/10.1234/abcd" :value="old('doi', request('doi'))" />
+                        </div>
+                        <x-secondary-button type="submit" ikon="search">Ambil data</x-secondary-button>
+                    </form>
+                    <p class="mt-2 text-sm text-gray-600">Judul, jurnal, volume, halaman, tahun, dan penulis diambil dari Crossref. Punya ORCID? <a href="{{ route('karya.publikasi.orcid') }}" class="text-indigo-700 hover:underline">Impor sekaligus dari ORCID</a>.</p>
+                </x-kartu>
+            @endif
             <form method="POST" action="{{ $karya->exists ? route("karya.{$jenis}.update", $karya) : route("karya.{$jenis}.store") }}" class="space-y-6">
                 @csrf
                 @if ($karya->exists)

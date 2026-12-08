@@ -94,7 +94,7 @@ class AlurKarya
      * @param  array<string, mixed>  $data
      * @param  list<array{dosen_id?: int|string|null, nama?: string|null, afiliasi?: string|null, is_korespondensi?: bool}>  $kontributor
      */
-    public function simpan(Publikasi|Hki|Paten|Produk|ModulAjar $karya, array $data, array $kontributor, User $oleh): Publikasi|Hki|Paten|Produk|ModulAjar
+    public function simpan(Publikasi|Hki|Paten|Produk|ModulAjar $karya, array $data, array $kontributor, User $oleh, bool $beritahu = true): Publikasi|Hki|Paten|Produk|ModulAjar
     {
         $this->pastikan($oleh->dosen !== null, 'Lengkapi profil dosen terlebih dahulu.');
         $this->pastikan($karya->status_verifikasi !== Hki::VALID, 'Data yang sudah divalidasi LPPM tidak bisa diubah.');
@@ -127,11 +127,20 @@ class AlurKarya
             return $karya->unsetRelation('kontributor');
         });
 
-        $label = self::LABEL[self::slug($karya)];
-        $this->pemberitahu->kePeran([Role::ADMIN_LPPM, Role::OPERATOR], $label.' menunggu verifikasi',
-            "{$oleh->dosen->namaLengkap()} mengisi \"{$karya->judul}\".", route('karya-dosen.index', ['tab' => self::slug($karya), 'status' => Hki::MENUNGGU]));
+        if ($beritahu) {
+            $this->beritahuMenunggu(self::slug($karya), $oleh, "\"{$karya->judul}\"");
+        }
 
         return $karya;
+    }
+
+    /**
+     * Tells LPPM and the operators that a lecturer's entries wait for verification.
+     */
+    public function beritahuMenunggu(string $slug, User $oleh, string $apa): void
+    {
+        $this->pemberitahu->kePeran([Role::ADMIN_LPPM, Role::OPERATOR], self::LABEL[$slug].' menunggu verifikasi',
+            "{$oleh->dosen->namaLengkap()} mengisi {$apa}.", route('karya-dosen.index', ['tab' => $slug, 'status' => Hki::MENUNGGU]));
     }
 
     public function hapus(Publikasi|Hki|Paten|Produk|ModulAjar $karya): void
