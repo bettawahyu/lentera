@@ -95,6 +95,7 @@
                 ['Peringkat Jurnal', 'sistem.peringkat-jurnal.index', ['sistem.peringkat-jurnal.*'], 'star'],
             ]] : null,
             $pengguna->hasRole(Role::ADMIN_SISTEM) ? ['Identitas Aplikasi', 'sistem.identitas.edit', ['sistem.identitas.*'], 'image'] : null,
+            $pengguna->hasRole(Role::ADMIN_SISTEM) ? ['Integrasi SINTA', 'sistem.sinta.edit', ['sistem.sinta.*'], 'link'] : null,
             // LPPM admins find it under Pengaturan LPPM.
             $pengguna->can('kelola-pengumuman') && ! $adminLppm ? ['Kelola Pengumuman', 'kelola.pengumuman.index', ['kelola.pengumuman.*'], 'edit'] : null,
         ]),

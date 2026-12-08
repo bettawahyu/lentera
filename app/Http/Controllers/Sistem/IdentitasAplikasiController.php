@@ -31,6 +31,13 @@ class IdentitasAplikasiController extends Controller
             'nama_singkat' => ['nullable', 'string', 'max:20'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
             'pendaftaran' => ['sometimes', 'boolean'],
+            'domain_email' => ['nullable', 'string', 'max:1000', function ($atribut, $nilai, $gagal) {
+                foreach (IdentitasAplikasi::uraiDomain((string) $nilai) as $domain) {
+                    if (! preg_match('/^([a-z0-9-]+\.)+[a-z]{2,}$/', $domain)) {
+                        $gagal("\"{$domain}\" bukan domain email yang benar, contoh: kampus.ac.id.");
+                    }
+                }
+            }],
             'logo' => [...$gambar, 'max:1024'],
             'logo_gelap' => [...$gambar, 'max:1024'],
             'favicon' => ['nullable', 'file', 'mimes:png,ico', 'max:512'],
@@ -39,6 +46,7 @@ class IdentitasAplikasiController extends Controller
             'nama_singkat' => 'nama singkat',
             'logo_gelap' => 'logo untuk latar gelap',
             'latar' => 'gambar latar landing',
+            'domain_email' => 'domain email',
         ]);
 
         $data['pendaftaran'] = $request->has('pendaftaran') ? $request->boolean('pendaftaran') : null;

@@ -28,7 +28,7 @@ class IdentitasAplikasi
 
     private const KUNCI = [
         'identitas.nama', 'identitas.nama_singkat', 'landing.deskripsi',
-        'identitas.logo', 'identitas.logo_gelap', 'identitas.favicon', 'landing.latar', 'akun.pendaftaran',
+        'identitas.logo', 'identitas.logo_gelap', 'identitas.favicon', 'landing.latar', 'akun.pendaftaran', 'akun.domain_email',
     ];
 
     private const CACHE = 'identitas-aplikasi';
@@ -58,6 +58,51 @@ class IdentitasAplikasi
         return $this->ambil('akun.pendaftaran') !== '0';
     }
 
+    /**
+     * Email domains allowed to register, lowercase; empty means any address.
+     *
+     * @return list<string>
+     */
+    public function domainEmail(): array
+    {
+        return self::uraiDomain((string) $this->ambil('akun.domain_email'));
+    }
+
+    /**
+     * Whether the address may register: any when no domain is set, else one of
+     * the domains or a subdomain of one (mhs.kampus.ac.id under kampus.ac.id).
+     */
+    public function emailDiizinkan(string $email): bool
+    {
+        $domain = $this->domainEmail();
+        if ($domain === []) {
+            return true;
+        }
+        $milik = strtolower(substr(strrchr($email, '@') ?: '', 1));
+
+        foreach ($domain as $d) {
+            if ($milik === $d || str_ends_with($milik, '.'.$d)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Domains from the admin's text, one per line or comma separated, with any
+     * leading "@" dropped.
+     *
+     * @return list<string>
+     */
+    public static function uraiDomain(string $teks): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            fn ($d) => ltrim(strtolower(trim($d)), '@'),
+            preg_split('/[\s,;]+/', $teks) ?: [],
+        ))));
+    }
+
     /** The value the admin saved, without a fallback, for filling the form. */
     public function tersimpan(string $kunci): ?string
     {
@@ -84,7 +129,7 @@ class IdentitasAplikasi
     }
 
     /**
-     * @param  array{nama: string, nama_singkat?: ?string, deskripsi?: ?string, pendaftaran?: ?bool}  $teks
+     * @param  array{nama: string, nama_singkat?: ?string, deskripsi?: ?string, pendaftaran?: ?bool, domain_email?: ?string}  $teks
      * @param  array<string, UploadedFile|null>  $unggahan  keyed by self::BERKAS slugs
      */
     public function simpan(array $teks, array $unggahan, User $oleh): void
@@ -94,6 +139,9 @@ class IdentitasAplikasi
         Pengaturan::simpan('landing.deskripsi', $teks['deskripsi'] ?? null, $oleh);
         if (isset($teks['pendaftaran'])) {
             Pengaturan::simpan('akun.pendaftaran', $teks['pendaftaran'] ? '1' : '0', $oleh);
+        }
+        if (array_key_exists('domain_email', $teks)) {
+            Pengaturan::simpan('akun.domain_email', implode("\n", self::uraiDomain((string) $teks['domain_email'])) ?: null, $oleh);
         }
 
         foreach (array_filter($unggahan) as $jenis => $berkas) {
