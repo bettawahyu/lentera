@@ -53,6 +53,15 @@ return [
         ],
     ],
 
+    // Copies of backups in Google Drive; the OAuth client is set in Sistem > Pencadangan.
+    'google_drive' => [
+        'auth_url' => 'https://accounts.google.com/o/oauth2/v2/auth',
+        'token_url' => env('GOOGLE_TOKEN_URL', 'https://oauth2.googleapis.com/token'),
+        'revoke_url' => env('GOOGLE_REVOKE_URL', 'https://oauth2.googleapis.com/revoke'),
+        'api_url' => env('GOOGLE_DRIVE_API_URL', 'https://www.googleapis.com/drive/v3'),
+        'upload_url' => env('GOOGLE_DRIVE_UPLOAD_URL', 'https://www.googleapis.com/upload/drive/v3'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
