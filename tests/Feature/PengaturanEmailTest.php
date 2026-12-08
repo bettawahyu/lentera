@@ -4,8 +4,11 @@ use App\Models\LogAktivitas;
 use App\Models\Pengaturan;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Pemberitahu;
 use App\Services\PengaturanEmail;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 function adminSistemEmail(): User
 {
@@ -97,4 +100,37 @@ test('a failing mail server is reported, not thrown', function () {
 
     $this->actingAs(adminSistemEmail())->post(route('sistem.email.uji'), ['tujuan' => 'kuro@kampus.ac.id'])
         ->assertSessionHasErrors('uji');
+});
+
+test('a flow notification whose email fails is logged, and the in-app notification is kept', function () {
+    config(['sisfotabmas.notifikasi_email' => true]);
+    app(PengaturanEmail::class)->simpan(['host' => '127.0.0.1', 'port' => '1', 'notifikasi' => true], null);
+    $dosen = User::factory()->create();
+    Log::spy();
+
+    app(Pemberitahu::class)->keUser($dosen, 'Proposal disetujui', 'Selamat.');
+
+    expect($dosen->notifications()->count())->toBe(1);
+    Log::shouldHaveReceived('warning')->withArgs(fn ($pesan) => str_contains($pesan, 'Email notifikasi gagal dikirim'))->once();
+});
+
+test('account emails such as password reset still report a failing server', function () {
+    app(PengaturanEmail::class)->simpan(['host' => '127.0.0.1', 'port' => '1'], null);
+    $user = User::factory()->create();
+
+    expect(fn () => $user->sendPasswordResetNotification('token'))->toThrow(TransportException::class);
+});
+
+test('fields left empty take the account from MAIL_URL', function () {
+    config(['mail.mailers.smtp.url' => 'smtp://lppm%40kampus.ac.id:rahasia@smtp.lama.ac.id:2525']);
+    $email = new PengaturanEmail;
+    $email->simpan(['host' => 'smtp.kampus.ac.id'], null);
+
+    expect(config('mail.mailers.smtp.url'))->toBeNull()
+        ->and(config('mail.mailers.smtp.port'))->toBe(2525)
+        ->and(config('mail.mailers.smtp.username'))->toBe('lppm@kampus.ac.id')
+        ->and(config('mail.mailers.smtp.password'))->toBe('rahasia');
+
+    $email->simpan(['host' => null], null);
+    expect(config('mail.mailers.smtp.url'))->toBe('smtp://lppm%40kampus.ac.id:rahasia@smtp.lama.ac.id:2525');
 });

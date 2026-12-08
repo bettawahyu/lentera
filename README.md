@@ -64,7 +64,7 @@ Seeder juga membuat satu periode hibah Penelitian Dosen Pemula yang sedang dibuk
 
 ### Email
 
-Notifikasi selalu tampil di aplikasi. Server email (host SMTP, port, enkripsi, akun dan kata sandi email, alamat dan nama pengirim) serta pilihan mengirim notifikasi lewat email diatur admin sistem di menu **Sistem > Email**, lengkap dengan tombol kirim email uji. Kata sandi disimpan terenkripsi dengan `APP_KEY`, jadi isi ulang bila `APP_KEY` berganti. Isian di aplikasi menimpa `MAIL_*` dan `NOTIFIKASI_EMAIL` di `.env`; selama host SMTP belum diisi di mana pun, bawaannya `MAIL_MAILER=log`, jadi email hanya ditulis ke `storage/logs`.
+Notifikasi selalu tampil di aplikasi. Server email (host SMTP, port, enkripsi, akun dan kata sandi email, alamat dan nama pengirim) serta pilihan mengirim notifikasi lewat email diatur admin sistem di menu **Sistem > Email**, lengkap dengan tombol kirim email uji. Kata sandi disimpan terenkripsi dengan `APP_KEY`, jadi isi ulang bila `APP_KEY` berganti. Isian di aplikasi menimpa `MAIL_*` dan `NOTIFIKASI_EMAIL` di `.env`; selama host SMTP belum diisi di mana pun, bawaannya `MAIL_MAILER=log`, jadi email hanya ditulis ke `storage/logs`. Bila email notifikasi gagal terkirim (misalnya pengaturan SMTP salah), aksinya tetap berjalan, notifikasi tetap tampil di aplikasi, dan kegagalannya dicatat di `storage/logs/laravel.log`. Email verifikasi dan reset kata sandi tetap menampilkan galat bila gagal.
 
 Admin sistem bisa menutup pendaftaran mandiri di halaman Identitas Aplikasi, lalu membuat akun satu per satu atau mengimpornya dari templat Excel di menu Pengguna. Templat impor berisi kolom kata sandi awal, yang wajib diganti pengguna saat pertama kali masuk; hapus file itu setelah diimpor.
 

@@ -55,16 +55,26 @@ class PengaturanEmail
         return $hasil;
     }
 
-    /** @return array{host: ?string, port: ?string, scheme: ?string, username: ?string, password: ?string, dari_alamat: ?string, dari_nama: ?string, notifikasi: bool, mailer: string} */
+    /** @return array{mailer: string, url: ?string, host: ?string, port: ?string, scheme: ?string, username: ?string, password: ?string, dari_alamat: ?string, dari_nama: ?string, notifikasi: bool} */
     public function bawaan(): array
     {
-        return $this->bawaan ??= [
+        if ($this->bawaan !== null) {
+            return $this->bawaan;
+        }
+
+        // MAIL_URL, when used, holds the server, port and account in one line.
+        $url = config('mail.mailers.smtp.url');
+        $dariUrl = filled($url) ? (parse_url((string) $url) ?: []) : [];
+
+        return $this->bawaan = [
             'mailer' => (string) config('mail.default'),
+            'url' => $url,
             'host' => config('mail.mailers.smtp.host'),
-            'port' => filled(config('mail.mailers.smtp.port')) ? (string) config('mail.mailers.smtp.port') : null,
+            'port' => isset($dariUrl['port']) ? (string) $dariUrl['port']
+                : (filled(config('mail.mailers.smtp.port')) ? (string) config('mail.mailers.smtp.port') : null),
             'scheme' => config('mail.mailers.smtp.scheme'),
-            'username' => config('mail.mailers.smtp.username'),
-            'password' => config('mail.mailers.smtp.password'),
+            'username' => isset($dariUrl['user']) ? rawurldecode($dariUrl['user']) : config('mail.mailers.smtp.username'),
+            'password' => isset($dariUrl['pass']) ? rawurldecode($dariUrl['pass']) : config('mail.mailers.smtp.password'),
             'dari_alamat' => config('mail.from.address'),
             'dari_nama' => config('mail.from.name'),
             'notifikasi' => (bool) config('sisfotabmas.notifikasi_email'),
@@ -102,6 +112,7 @@ class PengaturanEmail
         } else {
             config([
                 'mail.default' => $bawaan['mailer'],
+                'mail.mailers.smtp.url' => $bawaan['url'],
                 'mail.mailers.smtp.host' => $bawaan['host'],
                 'mail.mailers.smtp.port' => $bawaan['port'],
                 'mail.mailers.smtp.scheme' => $bawaan['scheme'],

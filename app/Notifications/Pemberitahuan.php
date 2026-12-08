@@ -10,7 +10,7 @@ use Illuminate\Notifications\Notification;
  * page to open. It always shows in the app, and is also emailed once the
  * system admin turns email notifications on in Sistem › Email.
  */
-class Pemberitahuan extends Notification
+class Pemberitahuan extends Notification implements EmailBolehGagal
 {
     public function __construct(
         public string $judul,
