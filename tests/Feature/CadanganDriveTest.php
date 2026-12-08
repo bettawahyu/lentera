@@ -49,7 +49,7 @@ test('the admin connects a Google account through OAuth', function () {
 
     $this->actingAs($this->admin)->get(route('sistem.pencadangan.index'))->assertOk()
         ->assertSee('Salinan ke Google Drive')->assertSee(route('sistem.pencadangan.drive.kembali'))
-        ->assertSee('Tidak tersedia')->assertDontSee('Hubungkan akun Google');
+        ->assertSee('Tidak tersedia')->assertSee('akun email institusi')->assertDontSee('Hubungkan akun Google');
     expect(app(CadanganDrive::class)->status())->toBe('tidak_tersedia');
 
     $this->actingAs($this->admin)->put(route('sistem.pencadangan.drive.update'), ['client_id' => 'klien.apps.googleusercontent.com', 'client_secret' => 'rahasia'])

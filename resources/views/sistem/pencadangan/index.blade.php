@@ -130,6 +130,7 @@
                         <li>Buat <em>OAuth client ID</em> jenis <strong>Web application</strong> dengan <em>Authorized redirect URI</em> berikut, lalu salin Client ID dan Client secret ke sini.</li>
                     </ol>
                     <pre class="mt-2 overflow-x-auto rounded bg-gray-100 p-2 text-xs">{{ $drive->urlKembali() }}</pre>
+                    <p class="mt-2 rounded-md border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900"><strong>Akun mana yang dipakai?</strong> Dengan akun Gmail pribadi, Client ID dan Client secret bisa dibuat sendiri di Google Cloud Console. Dengan akun email institusi (Google Workspace kampus), pembuatan proyek Google Cloud atau pemberian akses aplikasi biasanya diatur admin Google Workspace, jadi hubungi pihak TI/pengelola akun institusi untuk dibuatkan atau diizinkan. Cadangan tersimpan di Drive akun yang dihubungkan.</p>
                     <p class="mt-1 text-xs text-gray-600">Aplikasi hanya meminta izin <code>drive.file</code>: ia hanya bisa melihat berkas yang dibuatnya sendiri, bukan isi Drive lainnya.</p>
                 @endif
 
