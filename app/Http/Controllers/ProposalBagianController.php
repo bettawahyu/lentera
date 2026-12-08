@@ -14,6 +14,7 @@ use App\Models\Proposal;
 use App\Models\ProposalAnggota;
 use App\Models\ProposalMitra;
 use App\Models\RabItem;
+use App\Services\KuotaKeterlibatan;
 use App\Services\Pemberitahu;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ProposalBagianController extends Controller
 {
-    public function tambahAnggota(Request $request, Proposal $proposal, Pemberitahu $pemberitahu): RedirectResponse
+    public function tambahAnggota(Request $request, Proposal $proposal, Pemberitahu $pemberitahu, KuotaKeterlibatan $kuotaKeterlibatan): RedirectResponse
     {
         Gate::authorize('update', $proposal);
 
@@ -51,6 +52,9 @@ class ProposalBagianController extends Controller
             }
             if ($proposal->ketua_id === $dosen->id || $proposal->anggota()->where('dosen_id', $dosen->id)->exists()) {
                 return back()->withErrors(['nidn' => 'Dosen itu sudah ada di tim.'])->withInput();
+            }
+            if ($kuota = $kuotaKeterlibatan->kekuranganAnggota($dosen, $proposal->periode, $proposal)) {
+                return back()->withErrors(['nidn' => $kuota[0].' Pilih dosen lain.'])->withInput();
             }
             $data['dosen_id'] = $dosen->id;
             $data['nama'] = $dosen->namaLengkap();

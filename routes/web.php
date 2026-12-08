@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AturanKuotaController;
 use App\Http\Controllers\Admin\KontrakController;
 use App\Http\Controllers\Admin\KriteriaPenilaianController;
 use App\Http\Controllers\Admin\MonevController;
@@ -226,6 +227,8 @@ Route::middleware(['auth', 'verified', 'role:'.Role::ADMIN_LPPM])->prefix('admin
     Route::resource('skema', SkemaHibahController::class)->except(['show', 'destroy']);
     Route::resource('periode', PeriodeHibahController::class)->except(['show', 'destroy']);
     Route::resource('template', KelolaTemplateController::class)->except(['show', 'destroy']);
+    Route::get('/kuota', [AturanKuotaController::class, 'edit'])->name('kuota.edit');
+    Route::put('/kuota', [AturanKuotaController::class, 'update'])->name('kuota.update');
 
     Route::post('/periode/{periode}/kriteria', [KriteriaPenilaianController::class, 'store'])->name('periode.kriteria.store');
     Route::delete('/periode/{periode}/kriteria/{kriteria}', [KriteriaPenilaianController::class, 'destroy'])->name('periode.kriteria.destroy');

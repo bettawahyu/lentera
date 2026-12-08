@@ -4,7 +4,8 @@
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-3xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <x-pesan />
             <x-kartu>
                 @php($proposal = $anggota->proposal)
                 <p class="text-gray-700">{{ $proposal->ketua->namaLengkap() }} mengundang Anda menjadi anggota tim proposal:</p>

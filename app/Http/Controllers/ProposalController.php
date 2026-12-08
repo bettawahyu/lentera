@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\TipeAnggota;
 use App\Models\BidangFokus;
+use App\Models\Dosen;
 use App\Models\JenisLuaran;
 use App\Models\Mitra;
 use App\Models\Penilaian;
@@ -12,6 +13,7 @@ use App\Models\Proposal;
 use App\Models\RumpunIlmu;
 use App\Models\TemplateDokumen;
 use App\Services\AlurProposal;
+use App\Services\KuotaKeterlibatan;
 use App\Services\SyaratSkema;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +26,7 @@ class ProposalController extends Controller
     /**
      * The lecturer's own proposals, as lead or member, plus open calls.
      */
-    public function index(Request $request, SyaratSkema $syarat): View
+    public function index(Request $request, SyaratSkema $syarat, KuotaKeterlibatan $kuota): View
     {
         $dosen = $request->user()->dosen;
         $periodeDibuka = PeriodeHibah::sedangDibuka()->with('skema.jenisLuaranWajib')->orderBy('tgl_tutup')->get();
@@ -32,10 +34,12 @@ class ProposalController extends Controller
         return view('proposal.index', [
             'dosen' => $dosen,
             'periodeDibuka' => $periodeDibuka,
-            // Per call: the scheme's requirements, and what keeps this lecturer from leading one.
+            // Per call: the scheme's requirements, what keeps this lecturer from
+            // leading one, and a draft of theirs to carry on with.
             'syarat' => $periodeDibuka->mapWithKeys(fn (PeriodeHibah $p) => [$p->id => [
                 'ringkasan' => $syarat->ringkasan($p->skema),
-                'kekurangan' => $syarat->kekuranganKetua($dosen, $p->skema),
+                'kekurangan' => $this->kekuranganKetua($dosen, $p, $syarat, $kuota),
+                'draf' => $dosen ? $kuota->drafDiPeriode($dosen, $p) : null,
             ]]),
             'sebagaiKetua' => $dosen?->proposalSebagaiKetua()->with('periode.skema')->latest()->get() ?? collect(),
             'sebagaiAnggota' => $dosen
@@ -161,9 +165,28 @@ class ProposalController extends Controller
 
     private function belumMemenuhiSyarat(Request $request, PeriodeHibah $periode): ?RedirectResponse
     {
-        $kekurangan = app(SyaratSkema::class)->kekuranganKetua($request->user()->dosen, $periode->skema);
+        $dosen = $request->user()->dosen;
+        $kuota = app(KuotaKeterlibatan::class);
+        if ($draf = $kuota->drafDiPeriode($dosen, $periode)) {
+            return redirect()->route('proposal.show', $draf)->with('status', 'Anda sudah punya draf di periode ini. Lanjutkan draf ini.');
+        }
+        $kekurangan = $this->kekuranganKetua($dosen, $periode, app(SyaratSkema::class), $kuota);
 
         return $kekurangan ? redirect()->route('proposal.index')->withErrors($kekurangan) : null;
+    }
+
+    /**
+     * The scheme's lead requirements, an unfinished grant under the same scheme,
+     * and the yearly quota.
+     *
+     * @return list<string>
+     */
+    private function kekuranganKetua(?Dosen $dosen, PeriodeHibah $periode, SyaratSkema $syarat, KuotaKeterlibatan $kuota): array
+    {
+        return [
+            ...$syarat->kekuranganKetua($dosen, $periode->skema),
+            ...($dosen ? $kuota->kekuranganKetua($dosen, $periode) : []),
+        ];
     }
 
     private function butuhProfil(Request $request): ?RedirectResponse

@@ -82,14 +82,6 @@
                         <x-text-input id="termin_pertama_persen" name="termin_pertama_persen" type="number" min="1" max="100" class="mt-1 block w-full" :value="old('termin_pertama_persen', $periode->termin_pertama_persen)" required />
                     </div>
                     <div>
-                        <x-input-label for="maks_sebagai_ketua" value="Maks. proposal sebagai ketua" ikon="list" />
-                        <x-text-input id="maks_sebagai_ketua" name="maks_sebagai_ketua" type="number" min="1" class="mt-1 block w-full" :value="old('maks_sebagai_ketua', $periode->maks_sebagai_ketua)" required />
-                    </div>
-                    <div>
-                        <x-input-label for="maks_sebagai_anggota" value="Maks. proposal sebagai anggota" ikon="list" />
-                        <x-text-input id="maks_sebagai_anggota" name="maks_sebagai_anggota" type="number" min="0" class="mt-1 block w-full" :value="old('maks_sebagai_anggota', $periode->maks_sebagai_anggota)" required />
-                    </div>
-                    <div>
                         <x-input-label for="status" value="Status" ikon="flag" />
                         <x-select-input id="status" name="status" class="mt-1 block w-full">
                             @foreach (StatusPeriode::cases() as $status)
@@ -97,6 +89,7 @@
                             @endforeach
                         </x-select-input>
                     </div>
+                    <p class="text-sm text-gray-600 sm:col-span-2">Batas keterlibatan dosen per tahun diatur di <a href="{{ route('admin.kuota.edit') }}" class="text-indigo-700 hover:underline">Aturan Kuota</a>.</p>
                     <div class="sm:col-span-2"><x-primary-button ikon="save">Simpan</x-primary-button></div>
                 </form>
             </x-kartu>

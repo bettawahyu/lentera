@@ -57,6 +57,7 @@
             'Persiapan Hibah' => ['layers', [
                 ['Skema Hibah', 'admin.skema.index', ['admin.skema.*'], 'layers'],
                 ['Periode Hibah', 'admin.periode.index', ['admin.periode.*'], 'calendar'],
+                ['Aturan Kuota', 'admin.kuota.edit', ['admin.kuota.*'], 'sliders'],
                 ['Templat Dokumen', 'admin.template.index', ['admin.template.*'], 'file'],
             ]],
             'Seleksi' => ['filter', [
