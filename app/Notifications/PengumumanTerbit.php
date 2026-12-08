@@ -7,7 +7,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
-class PengumumanTerbit extends Notification
+class PengumumanTerbit extends Notification implements EmailBolehGagal
 {
     public function __construct(public Pengumuman $pengumuman) {}
 

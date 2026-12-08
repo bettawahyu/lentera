@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\Channels\EmailAman;
 use App\Services\IdentitasAplikasi;
 use App\Services\PencatatAktivitas;
 use App\Services\PengaturanEmail;
@@ -14,6 +15,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -37,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->make(IdentitasAplikasi::class)->terapkanKeConfig();
         $this->app->make(PengaturanEmail::class)->terapkanKeConfig();
         $this->catatAktivitas();
+        // A flow notification whose email fails is logged, not thrown (see EmailAman).
+        Notification::extend('mail', fn ($app) => $app->make(EmailAman::class));
 
         Gate::define('kelola-pengumuman', fn (User $user) => $user->hasRole(Role::ADMIN_LPPM, Role::OPERATOR));
         Gate::define('unduh-data', fn (User $user) => $user->hasRole(
