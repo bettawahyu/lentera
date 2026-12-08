@@ -271,7 +271,7 @@
 
                 <x-kartu ikon="award" judul="Luaran terkait">
                     <p class="mb-4 text-sm text-gray-600">
-                        Opsional. Tautkan publikasi, HKI, atau paten hasil kegiatan ini dari menu Publikasi &amp; KI dosen yang tercantum. Luaran tidak menggantikan laporan akhir.
+                        Opsional. Tautkan publikasi, HKI, paten, produk, atau modul ajar hasil kegiatan ini dari karya dosen yang tercantum. Luaran tidak menggantikan laporan akhir.
                         @if ($lppm && ! $riwayat->exists) Pilihan luaran muncul setelah data disimpan dan timnya tercatat. @endif
                     </p>
                     @php($adaKarya = collect($pilihanKarya)->flatten()->isNotEmpty())
@@ -287,7 +287,7 @@
                             @endforeach
                         </div>
                     @elseif ($riwayat->exists || ! $lppm)
-                        <p class="text-sm text-gray-500">Belum ada publikasi, HKI, atau paten. Tambahkan dulu di <a href="{{ route('karya.publikasi.index') }}" class="text-indigo-700 hover:underline">Publikasi &amp; KI</a>.</p>
+                        <p class="text-sm text-gray-500">Belum ada karya. Tambahkan dulu di <a href="{{ route('karya.publikasi.index') }}" class="text-indigo-700 hover:underline">Karya Dosen</a>.</p>
                     @endif
                 </x-kartu>
 

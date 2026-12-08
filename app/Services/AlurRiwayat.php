@@ -9,7 +9,9 @@ use App\Models\Berkas;
 use App\Models\Dosen;
 use App\Models\Hki;
 use App\Models\Mitra;
+use App\Models\ModulAjar;
 use App\Models\Paten;
+use App\Models\Produk;
 use App\Models\Proposal;
 use App\Models\Publikasi;
 use App\Models\RiwayatKegiatan;
@@ -141,7 +143,8 @@ class AlurRiwayat
             $this->simpanBerkas($riwayat, $berkas, $oleh);
 
             return $riwayat->unsetRelation('anggota')->unsetRelation('mitra')
-                ->unsetRelation('publikasi')->unsetRelation('hki')->unsetRelation('paten');
+                ->unsetRelation('publikasi')->unsetRelation('hki')->unsetRelation('paten')
+                ->unsetRelation('produk')->unsetRelation('modul');
         });
 
         if (! $lppm) {
@@ -230,7 +233,7 @@ class AlurRiwayat
     public function milikDosen(Dosen $dosen, JenisKegiatan $jenis): array
     {
         $riwayat = RiwayatKegiatan::jenis($jenis)->milikDosen($dosen)
-            ->with(['anggota', 'mitra', 'kabupatenKota.provinsi', 'berkas', 'publikasi', 'hki', 'paten'])
+            ->with(['anggota', 'mitra', 'kabupatenKota.provinsi', 'berkas', 'publikasi', 'hki', 'paten', 'produk', 'modul'])
             ->orderByDesc('tahun_mulai')->latest('updated_at')->get();
 
         $hibah = Proposal::timDosen($dosen)
@@ -252,7 +255,7 @@ class AlurRiwayat
      * lecturer among their authors, plus the ones already linked.
      *
      * @param  list<int>  $dosen
-     * @return array<string, \Illuminate\Database\Eloquent\Collection<int, Publikasi|Hki|Paten>>
+     * @return array<string, \Illuminate\Database\Eloquent\Collection<int, Publikasi|Hki|Paten|Produk|ModulAjar>>
      */
     public static function pilihanKarya(array $dosen, ?RiwayatKegiatan $riwayat = null): array
     {

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['kategori', 'jenis', 'target_keterangan', 'status_capaian', 'url_bukti', 'publikasi_id', 'hki_id', 'paten_id'])]
+#[Fillable(['kategori', 'jenis', 'target_keterangan', 'status_capaian', 'url_bukti', 'publikasi_id', 'hki_id', 'paten_id', 'produk_id', 'modul_ajar_id'])]
 class Luaran extends Model
 {
     public const MENUNGGU = 'menunggu';
@@ -69,7 +69,7 @@ class Luaran extends Model
      * The kind of entry on the publication, HKI and patent pages this output
      * can be linked to, if any.
      *
-     * @return class-string<Publikasi|Hki|Paten>|null
+     * @return class-string<Publikasi|Hki|Paten|Produk|ModulAjar>|null
      */
     public function modelKarya(): ?string
     {
@@ -101,6 +101,22 @@ class Luaran extends Model
     }
 
     /**
+     * @return BelongsTo<Produk, $this>
+     */
+    public function produk(): BelongsTo
+    {
+        return $this->belongsTo(Produk::class);
+    }
+
+    /**
+     * @return BelongsTo<ModulAjar, $this>
+     */
+    public function modulAjar(): BelongsTo
+    {
+        return $this->belongsTo(ModulAjar::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function validator(): BelongsTo
@@ -109,11 +125,11 @@ class Luaran extends Model
     }
 
     /**
-     * The publication, HKI or patent this output is reported as, if linked.
+     * The publication, HKI, patent, product or module this output is reported as, if linked.
      */
-    public function karya(): Publikasi|Hki|Paten|null
+    public function karya(): Publikasi|Hki|Paten|Produk|ModulAjar|null
     {
-        return $this->publikasi ?? $this->hki ?? $this->paten;
+        return $this->publikasi ?? $this->hki ?? $this->paten ?? $this->produk ?? $this->modulAjar;
     }
 
     public function namaCapaian(): string

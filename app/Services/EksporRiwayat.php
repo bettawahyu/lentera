@@ -81,7 +81,7 @@ class EksporRiwayat
     {
         $semua = $daftar['berlangsung']->concat($daftar['selesai']);
         $riwayat = $this->baris($semua->whereInstanceOf(RiwayatKegiatan::class), $jenis);
-        $kolom = array_keys($riwayat->first() ?? $this->baris(collect([(new RiwayatKegiatan)->setRelations(['anggota' => collect(), 'mitra' => collect(), 'berkas' => collect(), 'publikasi' => collect(), 'hki' => collect(), 'paten' => collect()])]), $jenis)->first());
+        $kolom = array_keys($riwayat->first() ?? $this->baris(collect([(new RiwayatKegiatan)->setRelations(['anggota' => collect(), 'mitra' => collect(), 'berkas' => collect(), 'publikasi' => collect(), 'hki' => collect(), 'paten' => collect(), 'produk' => collect(), 'modul' => collect()])]), $jenis)->first());
 
         $hibah = $semua->whereInstanceOf(Proposal::class)->values()->map(function (Proposal $p) use ($kolom) {
             $baris = array_fill_keys($kolom, null);

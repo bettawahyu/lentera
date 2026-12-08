@@ -7,7 +7,7 @@
 @endphp
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Publikasi &amp; KI Dosen</h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Karya Dosen</h2>
     </x-slot>
 
     <div class="py-6">
@@ -76,6 +76,10 @@
                                     {{ $k->namaJenis() }} · {{ $k->namaStatus() }}
                                     @if ($jenis === 'publikasi')
                                         · {{ $k->nama_wadah }} {{ $k->tahun }}{{ $k->peringkat ? ' · '.$k->namaPeringkat() : '' }}
+                                    @elseif ($jenis === 'produk')
+                                        {{ $k->tahun ? '· '.$k->tahun : '' }}{{ $k->tkt ? ' · TKT '.$k->tkt : '' }}{{ $k->mitra_pengguna ? ' · '.$k->mitra_pengguna : '' }}
+                                    @elseif ($jenis === 'modul')
+                                        {{ $k->mata_kuliah ? '· '.$k->mata_kuliah : '' }}{{ $k->tahun ? ' · '.$k->tahun : '' }}{{ $k->isbn ? ' · ISBN '.$k->isbn : '' }}
                                     @elseif ($k->no_pencatatan ?? $k->no_paten ?? $k->no_permohonan)
                                         · No. {{ $k->no_pencatatan ?? $k->no_paten ?? $k->no_permohonan }}
                                     @endif

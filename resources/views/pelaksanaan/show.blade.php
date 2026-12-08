@@ -161,13 +161,13 @@
                                     </x-select-input>
                                     <x-text-input name="url_bukti" type="url" placeholder="Tautan bukti (DOI, URL artikel, nomor permohonan)" class="flex-1" :value="$luaran->url_bukti" />
                                     @if ($model = $luaran->modelKarya())
-                                        <x-select-input name="karya_id" class="w-full" aria-label="Tautkan ke data publikasi, HKI, atau paten">
+                                        <x-select-input name="karya_id" class="w-full" aria-label="Tautkan ke data karya dosen">
                                             <option value="">Tidak ditautkan</option>
                                             @foreach ($karyaKetua[$model] as $karya)
                                                 <option value="{{ $karya->id }}" @selected($luaran->karya()?->is($karya))>{{ Str::limit($karya->judul, 90) }} ({{ $karya->namaStatus() }})</option>
                                             @endforeach
                                         </x-select-input>
-                                        <p class="w-full -mt-2 text-xs text-gray-500">Belum ada di daftar? Tambahkan dulu di <a href="{{ route('karya.'.\App\Services\AlurKarya::slug(new $model).'.create') }}" class="text-indigo-700 hover:underline">halaman publikasi, HKI, dan paten</a>.</p>
+                                        <p class="w-full -mt-2 text-xs text-gray-500">Belum ada di daftar? Tambahkan dulu di <a href="{{ route('karya.'.\App\Services\AlurKarya::slug(new $model).'.create') }}" class="text-indigo-700 hover:underline">halaman karya dosen</a>.</p>
                                     @endif
                                     <x-secondary-button type="submit" ikon="save">Simpan</x-secondary-button>
                                 </form>

@@ -152,11 +152,11 @@ class AlurPelaksanaan
         $this->pastikan($this->bisaMencatatLogbook($proposal), 'Capaian luaran dilaporkan selama kegiatan berjalan.');
         $this->pastikan(array_key_exists($capaian, Luaran::CAPAIAN), 'Pilihan capaian tidak dikenal.');
 
-        // An output can point at one of the lead's own publications, HKI or patents.
-        $tautan = ['publikasi_id' => null, 'hki_id' => null, 'paten_id' => null];
+        // An output can point at one of the lead's own publications, HKI, patents, products or modules.
+        $tautan = ['publikasi_id' => null, 'hki_id' => null, 'paten_id' => null, 'produk_id' => null, 'modul_ajar_id' => null];
         if ($karyaId !== null) {
             $model = $luaran->modelKarya();
-            $this->pastikan($model !== null, 'Luaran jenis ini tidak bisa ditautkan ke publikasi, HKI, atau paten.');
+            $this->pastikan($model !== null, 'Luaran jenis ini tidak bisa ditautkan ke data karya dosen.');
             $karya = $model::milikDosen($oleh->dosen)->find($karyaId);
             $this->pastikan($karya !== null, 'Pilih data yang mencantumkan nama Anda.');
             $tautan[$karya->getForeignKey()] = $karya->id;

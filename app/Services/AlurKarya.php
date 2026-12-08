@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\Dosen;
 use App\Models\Hki;
+use App\Models\ModulAjar;
 use App\Models\Paten;
+use App\Models\Produk;
 use App\Models\Publikasi;
 use App\Models\Role;
 use App\Models\User;
@@ -12,26 +14,31 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Lecturers keep their publications, HKI and patents; LPPM or an operator
+ * Lecturers keep their publications, HKI, patents, products and teaching
+ * modules; LPPM or an operator
  * checks each entry and marks it valid.
  */
 class AlurKarya
 {
     /**
-     * The three kinds of entry, keyed by the slug used in routes and views.
+     * The kinds of entry, keyed by the slug used in routes and views.
      *
-     * @var array<string, class-string<Publikasi|Hki|Paten>>
+     * @var array<string, class-string<Publikasi|Hki|Paten|Produk|ModulAjar>>
      */
     public const JENIS = [
         'publikasi' => Publikasi::class,
         'hki' => Hki::class,
         'paten' => Paten::class,
+        'produk' => Produk::class,
+        'modul' => ModulAjar::class,
     ];
 
     public const LABEL = [
         'publikasi' => 'Publikasi',
         'hki' => 'HKI',
         'paten' => 'Paten',
+        'produk' => 'Produk & Prototipe',
+        'modul' => 'Modul Ajar',
     ];
 
     /** Feather icons for the tabs. */
@@ -39,18 +46,43 @@ class AlurKarya
         'publikasi' => 'file-text',
         'hki' => 'award',
         'paten' => 'zap',
+        'produk' => 'box',
+        'modul' => 'book',
     ];
 
-    /** Contributors' name column differs between the three tables. */
+    /**
+     * Lecturers' menus: Publikasi & KI holds three kinds as tabs; products
+     * and teaching modules each have a menu of their own.
+     */
+    public const MENU = [
+        'publikasi' => ['judul' => 'Publikasi, HKI, dan Paten', 'jenis' => ['publikasi', 'hki', 'paten']],
+        'hki' => ['judul' => 'Publikasi, HKI, dan Paten', 'jenis' => ['publikasi', 'hki', 'paten']],
+        'paten' => ['judul' => 'Publikasi, HKI, dan Paten', 'jenis' => ['publikasi', 'hki', 'paten']],
+        'produk' => ['judul' => 'Produk & Prototipe', 'jenis' => ['produk']],
+        'modul' => ['judul' => 'Modul Ajar', 'jenis' => ['modul']],
+    ];
+
+    /** What the people on an entry are called. */
+    public const KONTRIBUTOR = [
+        'publikasi' => 'Penulis',
+        'hki' => 'Pencipta',
+        'paten' => 'Inventor',
+        'produk' => 'Pengembang',
+        'modul' => 'Penyusun',
+    ];
+
+    /** Contributors' name column differs between the tables. */
     private const KOLOM_NAMA = [
         'publikasi' => 'nama_penulis',
         'hki' => 'nama',
         'paten' => 'nama',
+        'produk' => 'nama',
+        'modul' => 'nama',
     ];
 
     public function __construct(private Pemberitahu $pemberitahu) {}
 
-    public static function slug(Publikasi|Hki|Paten $karya): string
+    public static function slug(Publikasi|Hki|Paten|Produk|ModulAjar $karya): string
     {
         return array_search($karya::class, self::JENIS, true);
     }
@@ -62,7 +94,7 @@ class AlurKarya
      * @param  array<string, mixed>  $data
      * @param  list<array{dosen_id?: int|string|null, nama?: string|null, afiliasi?: string|null, is_korespondensi?: bool}>  $kontributor
      */
-    public function simpan(Publikasi|Hki|Paten $karya, array $data, array $kontributor, User $oleh): Publikasi|Hki|Paten
+    public function simpan(Publikasi|Hki|Paten|Produk|ModulAjar $karya, array $data, array $kontributor, User $oleh): Publikasi|Hki|Paten|Produk|ModulAjar
     {
         $this->pastikan($oleh->dosen !== null, 'Lengkapi profil dosen terlebih dahulu.');
         $this->pastikan($karya->status_verifikasi !== Hki::VALID, 'Data yang sudah divalidasi LPPM tidak bisa diubah.');
@@ -102,7 +134,7 @@ class AlurKarya
         return $karya;
     }
 
-    public function hapus(Publikasi|Hki|Paten $karya): void
+    public function hapus(Publikasi|Hki|Paten|Produk|ModulAjar $karya): void
     {
         $this->pastikan($karya->status_verifikasi !== Hki::VALID, 'Data yang sudah divalidasi LPPM tidak bisa dihapus.');
         $this->pastikan(! $karya->luaran()->exists(), 'Data ini sudah ditautkan ke luaran proposal.');
@@ -114,7 +146,7 @@ class AlurKarya
      * LPPM or an operator validates an entry waiting for verification, or
      * rejects it with a note.
      */
-    public function verifikasi(Publikasi|Hki|Paten $karya, bool $setuju, ?string $catatan, User $oleh): void
+    public function verifikasi(Publikasi|Hki|Paten|Produk|ModulAjar $karya, bool $setuju, ?string $catatan, User $oleh): void
     {
         $this->pastikan($setuju || filled($catatan), 'Tulis alasan data ditolak.');
         $this->pastikan(self::bolehVerifikasi($oleh), 'Hanya LPPM atau operator yang memverifikasi data ini.');

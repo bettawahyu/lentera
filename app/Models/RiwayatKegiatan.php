@@ -129,11 +129,27 @@ class RiwayatKegiatan extends Model
     }
 
     /**
-     * @return Collection<int, Publikasi|Hki|Paten>
+     * @return BelongsToMany<Produk, $this>
+     */
+    public function produk(): BelongsToMany
+    {
+        return $this->belongsToMany(Produk::class, 'riwayat_kegiatan_luaran', 'riwayat_kegiatan_id', 'karya_id')->withPivotValue('jenis_karya', 'produk');
+    }
+
+    /**
+     * @return BelongsToMany<ModulAjar, $this>
+     */
+    public function modul(): BelongsToMany
+    {
+        return $this->belongsToMany(ModulAjar::class, 'riwayat_kegiatan_luaran', 'riwayat_kegiatan_id', 'karya_id')->withPivotValue('jenis_karya', 'modul');
+    }
+
+    /**
+     * @return Collection<int, Publikasi|Hki|Paten|Produk|ModulAjar>
      */
     public function karyaTertaut(): Collection
     {
-        return collect([...$this->publikasi, ...$this->hki, ...$this->paten]);
+        return collect([...$this->publikasi, ...$this->hki, ...$this->paten, ...$this->produk, ...$this->modul]);
     }
 
     /**

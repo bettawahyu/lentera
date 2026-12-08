@@ -79,7 +79,7 @@ class RiwayatDosenController extends Controller
             ->when($filter['cari'] ?? null, fn (Builder $q, $cari) => $q->where(fn (Builder $w) => $w->where('judul', 'like', "%{$cari}%")
                 ->orWhereHas('anggota', fn (Builder $a) => $a->where('nama', 'like', "%{$cari}%"))))
             ->when($filter['prodi_id'] ?? null, fn (Builder $q, $prodi) => $q->whereHas('anggota.dosen', fn (Builder $d) => $d->where('prodi_id', $prodi)))
-            ->with(['anggota.dosen', 'mitra', 'kabupatenKota.provinsi', 'berkas', 'penginput', 'verifikatorLppm', 'publikasi', 'hki', 'paten'])
+            ->with(['anggota.dosen', 'mitra', 'kabupatenKota.provinsi', 'berkas', 'penginput', 'verifikatorLppm', 'publikasi', 'hki', 'paten', 'produk', 'modul'])
             ->orderByDesc('tahun_mulai')->latest('updated_at');
 
         return [$filter, $query];

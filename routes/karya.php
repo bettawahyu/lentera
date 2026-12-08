@@ -2,17 +2,21 @@
 
 use App\Http\Controllers\Karya\HkiController;
 use App\Http\Controllers\Karya\KaryaDosenController;
+use App\Http\Controllers\Karya\ModulAjarController;
 use App\Http\Controllers\Karya\PatenController;
+use App\Http\Controllers\Karya\ProdukController;
 use App\Http\Controllers\Karya\PublikasiController;
 use App\Models\Role;
 use App\Services\AlurKarya;
 use Illuminate\Support\Facades\Route;
 
-// Lecturers keep their own publications, HKI and patents.
+// Lecturers keep their own publications, HKI, patents, products and teaching modules.
 Route::middleware(['auth', 'verified', 'role:'.Role::DOSEN])->prefix('karya')->name('karya.')->group(function () {
     Route::resource('publikasi', PublikasiController::class)->except('show')->parameters(['publikasi' => 'karya'])->whereNumber('karya');
     Route::resource('hki', HkiController::class)->except('show')->parameters(['hki' => 'karya'])->whereNumber('karya');
     Route::resource('paten', PatenController::class)->except('show')->parameters(['paten' => 'karya'])->whereNumber('karya');
+    Route::resource('produk', ProdukController::class)->except('show')->parameters(['produk' => 'karya'])->whereNumber('karya');
+    Route::resource('modul', ModulAjarController::class)->except('show')->parameters(['modul' => 'karya'])->whereNumber('karya');
 });
 
 // Every lecturer's entries for operators, LPPM and unit heads (only their unit's);

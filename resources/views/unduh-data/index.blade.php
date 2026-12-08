@@ -40,8 +40,8 @@
                 </form>
             </x-kartu>
 
-            <x-kartu judul="Publikasi dan KI" ikon="book-open">
-                <p class="mb-4 text-sm text-gray-600">Satu file dengan sheet Publikasi, HKI, dan Paten. Tahun HKI dan paten diambil dari tanggal pencatatan atau pemberian, atau tanggal permohonan bila belum ada.</p>
+            <x-kartu judul="Karya dosen" ikon="book-open">
+                <p class="mb-4 text-sm text-gray-600">Satu file dengan sheet Publikasi, HKI, Paten, Produk &amp; Prototipe, dan Modul Ajar. Tahun HKI dan paten diambil dari tanggal pencatatan atau pemberian, atau tanggal permohonan bila belum ada.</p>
                 <form method="GET" action="{{ route('unduh-data.karya') }}" class="grid gap-4">
                     <div>
                         <x-input-label for="karya_tahun" value="Tahun" ikon="calendar" />
