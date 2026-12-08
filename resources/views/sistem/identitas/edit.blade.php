@@ -77,6 +77,13 @@
                         <span class="text-sm text-gray-800">Dosen boleh mendaftar sendiri</span>
                     </label>
                     <p class="mt-1 text-xs text-gray-500">Bila dimatikan, tombol Daftar hilang dari landing dan halaman pendaftaran ditutup. Akun baru lalu dibuat oleh admin sistem, satu per satu atau lewat impor.</p>
+
+                    <div class="mt-4">
+                        <x-input-label for="domain_email" value="Domain email yang boleh mendaftar" ikon="at-sign" />
+                        <textarea id="domain_email" name="domain_email" rows="2" maxlength="1000" placeholder="kampus.ac.id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">{{ old('domain_email', $identitas->tersimpan('akun.domain_email')) }}</textarea>
+                        <x-input-error :messages="$errors->get('domain_email')" class="mt-1" />
+                        <p class="mt-1 text-xs text-gray-500">Kosongkan agar alamat email apa pun (termasuk Gmail) boleh mendaftar. Bila diisi, hanya alamat di domain itu atau subdomainnya yang diterima. Pisahkan beberapa domain dengan koma atau baris baru. Akun yang dibuat admin tidak dibatasi.</p>
+                    </div>
                 </x-kartu>
 
                 <div class="flex items-center gap-3">

@@ -2,20 +2,24 @@
 
 namespace App\Services;
 
+use App\Models\Pengaturan;
 use DOMDocument;
 use DOMXPath;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
  * A lecturer's metrics from SINTA. Once the SINTA team has issued the campus an
- * API account (manual V3) and SINTA_API_* is filled in, the official API is
- * used. Until then the public profile page is read, as an openly named bot
+ * API account (manual V3) and it is filled in (Sistem › Integrasi SINTA, or
+ * SINTA_API_* in .env), the official API is used. Until then the public profile page is read, as an openly named bot
  * (see userAgent()): the app never poses as a browser, and when SINTA refuses
  * it the lecturer is told and nothing is retried.
  */
@@ -63,12 +67,65 @@ class Sinta
                 preg_replace('/[^A-Za-z0-9]/', '', (string) config('app.name')) ?: 'Sisfotabmas', config('app.url'));
     }
 
+    /** Settings keys of the API account, as saved by the system admin. */
+    public const PENGATURAN_API = [
+        'url' => 'sinta.api_url',
+        'env' => 'sinta.api_env',
+        'uniq' => 'sinta.api_uniq',
+        'username' => 'sinta.api_username',
+        'password' => 'sinta.api_password',
+    ];
+
+    /**
+     * The API account: what the system admin saved in the app, else SINTA_API_*
+     * from the server's .env. The password is stored encrypted.
+     *
+     * @return array{url: ?string, env: ?string, uniq: ?string, username: ?string, password: ?string}
+     */
+    public static function api(): array
+    {
+        $env = config('services.sinta.api');
+        try {
+            $tersimpan = Pengaturan::whereIn('kunci', self::PENGATURAN_API)->pluck('nilai', 'kunci');
+        } catch (QueryException) {
+            $tersimpan = collect();
+        }
+
+        $api = [];
+        foreach (self::PENGATURAN_API as $bagian => $kunci) {
+            $nilai = $tersimpan[$kunci] ?? null;
+            if (filled($nilai) && $bagian === 'password') {
+                try {
+                    $nilai = Crypt::decryptString($nilai);
+                } catch (DecryptException) {
+                    $nilai = null;
+                }
+            }
+            $api[$bagian] = filled($nilai) ? $nilai : ($env[$bagian] ?? null);
+        }
+
+        return $api;
+    }
+
+    /**
+     * Logs in to the API with a fresh token, for the admin's "test connection" button.
+     *
+     * @throws RuntimeException with the reason when the account is incomplete or refused
+     */
+    public function ujiKoneksi(): void
+    {
+        if (! self::aktif()) {
+            throw new RuntimeException('Akun API SINTA belum lengkap: isi kode unik, nama pengguna, dan kata sandi.');
+        }
+        $this->token(true);
+    }
+
     /**
      * Whether the SINTA team's API account is filled in.
      */
     public static function aktif(): bool
     {
-        $api = config('services.sinta.api');
+        $api = self::api();
 
         return filled($api['uniq']) && filled($api['username']) && filled($api['password']);
     }
@@ -323,7 +380,7 @@ class Sinta
      */
     private function kirim(string $path, array $isi = []): Response
     {
-        $api = config('services.sinta.api');
+        $api = self::api();
         $url = rtrim($api['url'], '/')."/v3/{$api['env']}/{$api['uniq']}{$path}";
 
         for ($ulang = 0; $ulang < 2; $ulang++) {
@@ -353,7 +410,7 @@ class Sinta
         }
 
         return Cache::remember(self::CACHE_TOKEN, now()->addMinutes(50), function () {
-            $api = config('services.sinta.api');
+            $api = self::api();
             try {
                 $respons = Http::timeout(20)->acceptJson()->post(rtrim($api['url'], '/').'/consumer/login', [
                     'username' => $api['username'],
@@ -365,7 +422,7 @@ class Sinta
 
             $token = $respons->successful() ? self::tokenDari($respons->json() ?? []) : null;
             if ($token === null) {
-                throw new RuntimeException('Login ke API SINTA gagal; periksa akun API di pengaturan server.');
+                throw new RuntimeException('Login ke API SINTA gagal; periksa akun API di menu Sistem › Integrasi SINTA.');
             }
 
             return $token;

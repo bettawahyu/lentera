@@ -25,7 +25,7 @@ class RegisteredUserController extends Controller
         // The system admin can close self-registration on the app identity page.
         abort_unless($identitas->pendaftaranDibuka(), 404);
 
-        return view('auth.register');
+        return view('auth.register', ['domainEmail' => $identitas->domainEmail()]);
     }
 
     /**
@@ -39,7 +39,12 @@ class RegisteredUserController extends Controller
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class,
+                function ($atribut, $nilai, $gagal) use ($identitas) {
+                    if (! $identitas->emailDiizinkan((string) $nilai)) {
+                        $gagal('Pendaftaran hanya menerima email '.implode(', ', array_map(fn ($d) => "@{$d}", $identitas->domainEmail())).'.');
+                    }
+                }],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 

@@ -30,6 +30,7 @@ use App\Http\Controllers\Sistem\BidangFokusController;
 use App\Http\Controllers\Sistem\FakultasController;
 use App\Http\Controllers\Sistem\IdentitasAplikasiController;
 use App\Http\Controllers\Sistem\ImporController;
+use App\Http\Controllers\Sistem\IntegrasiSintaController;
 use App\Http\Controllers\Sistem\JenisLuaranController;
 use App\Http\Controllers\Sistem\PenggunaController;
 use App\Http\Controllers\Sistem\PeringkatJurnalController;
@@ -205,6 +206,12 @@ Route::middleware(['auth', 'verified', 'role:'.Role::ADMIN_SISTEM])->prefix('sis
         ->parameters(['bidang-fokus' => 'bidang_fokus']);
     Route::resource('peringkat-jurnal', PeringkatJurnalController::class)->except(['show', 'destroy']);
     Route::resource('jenis-luaran', JenisLuaranController::class)->except(['show', 'destroy']);
+
+    Route::controller(IntegrasiSintaController::class)->prefix('sinta')->name('sinta.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update');
+        Route::post('/uji', 'uji')->middleware('throttle:6,1')->name('uji');
+    });
 
     Route::controller(IdentitasAplikasiController::class)->prefix('identitas')->name('identitas.')->group(function () {
         Route::get('/', 'edit')->name('edit');
