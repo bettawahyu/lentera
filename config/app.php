@@ -69,6 +69,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Recurring jobs without cron
+    |--------------------------------------------------------------------------
+    |
+    | On shared hosting without cron, visits run the due recurring jobs once
+    | the page has been sent (App\Services\TugasBerkala). Set to false when
+    | the server's cron calls `php artisan schedule:run` every minute.
+    |
+    */
+
+    'tugas_lewat_kunjungan' => (bool) env('TUGAS_LEWAT_KUNJUNGAN', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

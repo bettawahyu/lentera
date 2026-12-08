@@ -33,6 +33,7 @@ use App\Http\Controllers\Sistem\ImporController;
 use App\Http\Controllers\Sistem\IntegrasiSintaController;
 use App\Http\Controllers\Sistem\JenisLuaranController;
 use App\Http\Controllers\Sistem\LogAktivitasController;
+use App\Http\Controllers\Sistem\PencadanganController;
 use App\Http\Controllers\Sistem\PenggunaController;
 use App\Http\Controllers\Sistem\PeringkatJurnalController;
 use App\Http\Controllers\Sistem\ProgramStudiController;
@@ -209,6 +210,14 @@ Route::middleware(['auth', 'verified', 'role:'.Role::ADMIN_SISTEM])->prefix('sis
     Route::resource('jenis-luaran', JenisLuaranController::class)->except(['show', 'destroy']);
 
     Route::get('log-aktivitas', [LogAktivitasController::class, 'index'])->name('log-aktivitas.index');
+
+    Route::controller(PencadanganController::class)->prefix('pencadangan')->name('pencadangan.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::put('/', 'update')->name('update');
+        Route::post('/', 'store')->middleware('throttle:3,1')->name('store');
+        Route::get('/{nama}', 'unduh')->where('nama', '[A-Za-z0-9._-]+\.zip')->name('unduh');
+        Route::delete('/{nama}', 'destroy')->where('nama', '[A-Za-z0-9._-]+\.zip')->name('destroy');
+    });
 
     Route::controller(IntegrasiSintaController::class)->prefix('sinta')->name('sinta.')->group(function () {
         Route::get('/', 'edit')->name('edit');

@@ -39,6 +39,10 @@ class PencatatAktivitas
         if ($model instanceof LogAktivitas || ! str_starts_with($model::class, 'App\\Models\\')) {
             return;
         }
+        // The recurring jobs' own bookkeeping, written every few minutes.
+        if ($model instanceof Pengaturan && Str::startsWith((string) $model->kunci, ['tugas.', 'cadangan.hasil_terakhir'])) {
+            return;
+        }
 
         $perubahan = match ($aksi) {
             'diubah' => $this->perubahan($model),

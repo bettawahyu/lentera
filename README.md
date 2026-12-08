@@ -93,7 +93,7 @@ php artisan migrate --force
 php artisan optimize
 ```
 
-Tambahkan cron `* * * * * cd /path/aplikasi && php artisan schedule:run` agar pengingat terjadwal tetap berjalan.
+Cron tidak wajib: pengingat, notifikasi pengumuman, pembersihan log, dan pencadangan otomatis dijalankan oleh kunjungan ke aplikasi (lihat **Perintah terjadwal**). Bila server punya cron, boleh tambahkan `* * * * * cd /path/aplikasi && php artisan schedule:run`.
 
 Jika menjalankan `php artisan db:seed --force` untuk membuat akun contoh, segera masuk dengan setiap akun contoh dan ganti kata sandinya, atau nonaktifkan akun yang tidak dipakai. Sebelum diganti, siapa pun yang tahu kata sandi `password` bisa masuk dan menggantinya lebih dulu.
 
@@ -127,8 +127,10 @@ Di kode, perpindahan status melewati `App\Services\AlurProposal` dan tercatat di
 | `pengumuman:kirim-notifikasi` | setiap 5 menit | Mengirim notifikasi pengumuman terjadwal yang sudah terbit. |
 | `review:ingatkan` | setiap hari 07.00 | Mengingatkan reviewer tiga hari sebelum batas seleksi. |
 | `laporan:ingatkan` | setiap hari 07.05 | Mengingatkan ketua 14, 7, dan 1 hari sebelum batas laporan kemajuan dan laporan akhir. |
+| `model:prune` (log aktivitas) | setiap hari 01.00 | Menghapus log aktivitas yang lebih dari 12 bulan. |
+| `cadangan:buat` | sesuai Sistem › Pencadangan | Mencadangkan basis data (dan berkas unggahan bila dipilih). |
 
-Di server, tambahkan satu baris cron `* * * * * php /path/ke/artisan schedule:run` agar semua jadwal di atas berjalan.
+Semua jadwal diatur di `App\Services\TugasBerkala`. **Tanpa cron** (shared hosting): setelah halaman terkirim, kunjungan ke aplikasi memeriksa paling sering sekali semenit tugas mana yang jatuh tempo lalu menjalankannya. Tiap tugas mencatat waktu terakhirnya, sehingga tetap berjalan sekali per periode walau jam tepatnya terlewat. **Dengan cron** (VPS): pasang `* * * * * cd /path/aplikasi && php artisan schedule:run`, lalu pilih pemicu *Cron server* di Sistem › Pencadangan. `schedule:run` memanggil `tugas:jalankan` tiap menit dengan hasil yang sama; bila cron tidak berjalan lebih dari satu jam, kunjungan kembali memicu tugas agar tidak terlewat. `TUGAS_LEWAT_KUNJUNGAN=false` mematikan pemicu kunjungan sepenuhnya. Pencadangan otomatis berjalan tiap 2 hari (bisa diubah) dihitung dari cadangan otomatis terakhir dan menyimpan 7 cadangan otomatis terbaru; cadangan manual tidak dihapus otomatis. Status tiap tugas terlihat di Sistem › Pencadangan.
 
 ## Peran
 
