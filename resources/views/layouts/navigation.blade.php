@@ -29,7 +29,9 @@
         'Dosen' => ! $pengguna->hasRole(Role::DOSEN) ? [] : array_values(array_filter([
             ['Proposal', 'proposal.index', ['proposal.*', 'undangan.*'], 'file-text'],
             $adaPelaksanaan ? ['Pelaksanaan', 'pelaksanaan.index', ['pelaksanaan.*'], 'activity'] : null,
-            ['Publikasi & KI', 'karya.publikasi.index', ['karya.*'], 'book-open'],
+            ['Publikasi & KI', 'karya.publikasi.index', ['karya.publikasi.*', 'karya.hki.*', 'karya.paten.*'], 'book-open'],
+            ['Produk & Prototipe', 'karya.produk.index', ['karya.produk.*'], 'box'],
+            ['Modul Ajar', 'karya.modul.index', ['karya.modul.*'], 'book'],
             ['Riwayat Penelitian', ['riwayat.index', 'penelitian'], ['riwayat.*:penelitian'], 'search'],
             ['Riwayat PkM', ['riwayat.index', 'pkm'], ['riwayat.*:pkm'], 'heart'],
             ['Profil Dosen', 'profil-dosen.edit', ['profil-dosen.*'], 'award'],
@@ -39,7 +41,7 @@
         ] : [],
         'Pimpinan Unit' => $pengguna->hasRole(Role::PIMPINAN_UNIT) ? [
             ['Pengesahan', 'pengesahan.index', ['pengesahan.*'], 'pen-tool'],
-            $adminLppm || $pengguna->hasRole(Role::OPERATOR) ? null : ['Publikasi & KI Dosen', 'karya-dosen.index', ['karya-dosen.*'], 'shield'],
+            $adminLppm || $pengguna->hasRole(Role::OPERATOR) ? null : ['Karya Dosen', 'karya-dosen.index', ['karya-dosen.*'], 'shield'],
             $adminLppm || $pengguna->hasRole(Role::OPERATOR) ? null : ['Riwayat Dosen', ['riwayat-dosen.index', 'penelitian'], ['riwayat-dosen.*'], 'archive'],
         ] : [],
         'Keuangan' => $pengguna->hasRole(Role::KEUANGAN) && ! $adminLppm ? [
@@ -48,7 +50,7 @@
         'Operator' => $pengguna->hasRole(Role::OPERATOR) && ! $adminLppm ? [
             ['Pemantauan', 'pemantauan.index', ['pemantauan.*'], 'monitor'],
             ['Verifikasi', 'verifikasi.index', ['verifikasi.*'], 'clipboard'],
-            ['Publikasi & KI Dosen', 'karya-dosen.index', ['karya-dosen.*'], 'shield'],
+            ['Karya Dosen', 'karya-dosen.index', ['karya-dosen.*'], 'shield'],
             ['Riwayat Dosen', ['riwayat-dosen.index', 'penelitian'], ['riwayat-dosen.*'], 'archive'],
             ['Mitra', 'mitra.index', ['mitra.*'], 'briefcase'],
         ] : [],
@@ -73,7 +75,7 @@
             ]],
             'Laporan & Luaran' => ['clipboard', [
                 ['Verifikasi Laporan', 'verifikasi.index', ['verifikasi.*'], 'clipboard'],
-                ['Publikasi & KI Dosen', 'karya-dosen.index', ['karya-dosen.*'], 'shield'],
+                ['Karya Dosen', 'karya-dosen.index', ['karya-dosen.*'], 'shield'],
                 ['Riwayat Dosen', ['riwayat-dosen.index', 'penelitian'], ['riwayat-dosen.*'], 'archive'],
             ]],
             'Pengaturan LPPM' => ['sliders', [

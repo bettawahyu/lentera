@@ -97,7 +97,7 @@ test('publications and IP come as one sheet each, filtered by year, type and pro
 
     $unduh = app(UnduhData::class);
     $sheet = $unduh->karya(['tahun' => 2026, 'prodi_id' => $this->informatika->id, 'hanya_valid' => true]);
-    expect(array_keys($sheet))->toBe(['Publikasi', 'HKI', 'Paten'])
+    expect(array_keys($sheet))->toBe(['Publikasi', 'HKI', 'Paten', 'Produk & Prototipe', 'Modul Ajar'])
         ->and($sheet['Publikasi']->pluck('Judul')->all())->toBe(['Artikel TI', 'Prosiding TI'])
         ->and($sheet['HKI']->pluck('Judul')->all())->toBe(['Aplikasi TI'])
         ->and($sheet['HKI'][0]['Tahun'])->toBe(2026)

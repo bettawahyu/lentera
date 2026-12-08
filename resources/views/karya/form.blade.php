@@ -20,7 +20,7 @@
                     </div>
                 </x-kartu>
 
-                <x-kartu ikon="book-open" :judul="['publikasi' => 'Penulis', 'hki' => 'Pencipta', 'paten' => 'Inventor'][$jenis]">
+                <x-kartu ikon="book-open" :judul="AlurKarya::KONTRIBUTOR[$jenis]">
                     <p class="mb-4 text-sm text-gray-600">Isi sesuai urutan. Pilih dosen bila orangnya dosen di sini; untuk pihak luar cukup tulis nama dan afiliasinya. Nama Anda harus tercantum.</p>
                     <div class="space-y-3">
                         @foreach ($kontributor as $i => $k)

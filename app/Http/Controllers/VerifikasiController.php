@@ -24,7 +24,7 @@ class VerifikasiController extends Controller
                 ->get(),
             'luaran' => Luaran::where('status_validasi', Luaran::MENUNGGU)->where('status_capaian', '!=', Luaran::DIRENCANAKAN)
                 ->whereHas('proposal', fn ($q) => $q->whereIn('status', [StatusProposal::Berjalan, StatusProposal::Dimonev]))
-                ->with('proposal.ketua', 'jenisLuaran', 'publikasi', 'hki', 'paten')
+                ->with('proposal.ketua', 'jenisLuaran', 'publikasi', 'hki', 'paten', 'produk', 'modulAjar')
                 ->oldest('updated_at')
                 ->get(),
         ]);

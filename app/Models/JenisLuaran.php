@@ -31,12 +31,16 @@ class JenisLuaran extends Model
         'publikasi' => Publikasi::class,
         'hki' => Hki::class,
         'paten' => Paten::class,
+        'produk' => Produk::class,
+        'modul' => ModulAjar::class,
     ];
 
     public const NAMA_TAUTAN = [
         'publikasi' => 'Publikasi',
         'hki' => 'HKI',
         'paten' => 'Paten',
+        'produk' => 'Produk & Prototipe',
+        'modul' => 'Modul Ajar',
     ];
 
     protected $table = 'jenis_luaran';
@@ -50,7 +54,7 @@ class JenisLuaran extends Model
     }
 
     /**
-     * @return class-string<Publikasi|Hki|Paten>|null
+     * @return class-string<Publikasi|Hki|Paten|Produk|ModulAjar>|null
      */
     public function modelKarya(): ?string
     {

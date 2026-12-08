@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Karya;
 use App\Http\Controllers\Controller;
 use App\Models\Dosen;
 use App\Models\Hki;
+use App\Models\ModulAjar;
 use App\Models\Paten;
+use App\Models\Produk;
 use App\Models\Publikasi;
 use App\Models\PublikasiPenulis;
 use App\Services\AlurKarya;
@@ -81,7 +83,7 @@ abstract class KaryaController extends Controller
         return redirect()->route("karya.{$this->jenis}.index")->with('status', 'Data dihapus.');
     }
 
-    private function form(Publikasi|Hki|Paten $karya, Request $request): View
+    private function form(Publikasi|Hki|Paten|Produk|ModulAjar $karya, Request $request): View
     {
         $kontributor = $karya->exists ? $karya->kontributor->map(fn ($k) => [
             'dosen_id' => $k->dosen_id,
@@ -98,7 +100,7 @@ abstract class KaryaController extends Controller
         ]);
     }
 
-    private function temukan(Request $request, int $id): Publikasi|Hki|Paten
+    private function temukan(Request $request, int $id): Publikasi|Hki|Paten|Produk|ModulAjar
     {
         $model = AlurKarya::JENIS[$this->jenis];
         $karya = $model::with('kontributor')->findOrFail($id);

@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Enums\StatusProposal;
 use App\Enums\TipeAnggota;
 use App\Models\Hki;
+use App\Models\ModulAjar;
 use App\Models\Paten;
+use App\Models\Produk;
 use App\Models\Proposal;
 use App\Models\Publikasi;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,8 +15,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
- * Rows for the Excel downloads: every sent proposal, and the publications, HKI
- * and patents, each narrowed by year, type and the lecturers' study programme.
+ * Rows for the Excel downloads: every sent proposal, and the publications, HKI,
+ * patents, products and teaching modules, each narrowed by year, type and the lecturers' study programme.
  */
 class UnduhData
 {
@@ -106,13 +108,15 @@ class UnduhData
             'publikasi' => Publikasi::JENIS,
             'hki' => Hki::JENIS,
             'paten' => Paten::JENIS,
+            'produk' => Produk::JENIS,
+            'modul' => ModulAjar::JENIS,
         ];
     }
 
     /**
-     * @param  class-string<Publikasi|Hki|Paten>  $model
+     * @param  class-string<Publikasi|Hki|Paten|Produk|ModulAjar>  $model
      * @param  array<string, mixed>  $filter
-     * @return Builder<Publikasi|Hki|Paten>
+     * @return Builder<Publikasi|Hki|Paten|Produk|ModulAjar>
      */
     private function queryKarya(string $slug, string $model, array $filter, ?string $subjenis): Builder
     {
@@ -123,7 +127,7 @@ class UnduhData
             ->when($subjenis, fn (Builder $q, $jenis) => $q->where('jenis', $jenis))
             ->when($filter['prodi_id'] ?? null, fn (Builder $q, $prodi) => $q->whereHas('kontributor.dosen', fn (Builder $d) => $d->where('prodi_id', $prodi)))
             ->when($tahun, function (Builder $q) use ($slug, $tahun) {
-                if ($slug === 'publikasi') {
+                if (! isset(self::KOLOM_TANGGAL[$slug])) {
                     $q->where('tahun', $tahun);
                 } else {
                     [$utama, $cadangan] = self::KOLOM_TANGGAL[$slug];
@@ -189,6 +193,31 @@ class UnduhData
                 'No. paten' => $k->no_paten,
                 'Tgl. pemberian' => $k->tgl_pemberian?->format('Y-m-d'),
                 'URL PDKI' => $k->url_pdki,
+                'Status' => $k->namaStatus(),
+            ],
+            'produk' => [
+                'No' => $no,
+                'Tahun' => $k->tahun,
+                'Jenis' => $k->namaJenis(),
+                'Judul' => $k->judul,
+                'Pengembang' => $k->kontributor->map($nama)->implode('; '),
+                'Program studi' => $prodi,
+                'TKT' => $k->tkt,
+                'Mitra/pengguna' => $k->mitra_pengguna,
+                'URL' => $k->url,
+                'Status' => $k->namaStatus(),
+            ],
+            'modul' => [
+                'No' => $no,
+                'Tahun' => $k->tahun,
+                'Jenis' => $k->namaJenis(),
+                'Judul' => $k->judul,
+                'Penyusun' => $k->kontributor->map($nama)->implode('; '),
+                'Program studi' => $prodi,
+                'Mata kuliah' => $k->mata_kuliah,
+                'ISBN' => $k->isbn,
+                'Penerbit' => $k->penerbit,
+                'URL' => $k->url,
                 'Status' => $k->namaStatus(),
             ],
         };

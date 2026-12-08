@@ -6,7 +6,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Publikasi, HKI, dan Paten</h2>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ AlurKarya::MENU[$jenis]['judul'] }}</h2>
             <x-tombol-tautan :href="route('karya.'.$jenis.'.create')" ikon="plus">Tambah {{ AlurKarya::LABEL[$jenis] }}</x-tombol-tautan>
         </div>
     </x-slot>
@@ -27,7 +27,7 @@
                                         <p class="font-medium">{{ $k->judul }}</p>
                                         <p class="text-gray-500">{{ $k->kontributor->map(fn ($n) => $n instanceof PublikasiPenulis ? $n->nama_penulis : $n->nama)->join(', ') }}</p>
                                     </td>
-                                    <td class="py-2 pe-4">{{ $k->namaJenis() }}{{ $jenis === 'publikasi' ? ' · '.$k->tahun : '' }}</td>
+                                    <td class="py-2 pe-4">{{ $k->namaJenis() }}{{ in_array($jenis, ['publikasi', 'produk', 'modul'], true) && $k->tahun ? ' · '.$k->tahun : '' }}</td>
                                     <td class="py-2 pe-4">{{ $k->namaStatus() }}</td>
                                     <td class="py-2 pe-4 {{ $k->status_verifikasi === Hki::VALID ? 'text-green-700' : ($k->status_verifikasi === Hki::DITOLAK ? 'text-red-700' : 'text-gray-600') }}">
                                         {{ $k->namaStatusVerifikasi() }}

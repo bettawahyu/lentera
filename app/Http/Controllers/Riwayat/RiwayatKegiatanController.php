@@ -80,7 +80,7 @@ class RiwayatKegiatanController extends Controller
     {
         $this->temukan($request, $jenis, $riwayat);
 
-        return $this->form($request, $jenis, $riwayat->load(['anggota', 'mitra', 'berkas', 'kabupatenKota', 'publikasi', 'hki', 'paten']));
+        return $this->form($request, $jenis, $riwayat->load(['anggota', 'mitra', 'berkas', 'kabupatenKota', 'publikasi', 'hki', 'paten', 'produk', 'modul']));
     }
 
     public function update(Request $request, string $jenis, RiwayatKegiatan $riwayat, AlurRiwayat $alur): RedirectResponse
@@ -188,7 +188,7 @@ class RiwayatKegiatanController extends Controller
             'mitra' => ['nullable', 'array', 'max:20'],
             'mitra.*' => ['integer'],
             'luaran' => ['nullable', 'array', 'max:50'],
-            'luaran.*' => ['string', 'regex:/^(publikasi|hki|paten):\d+$/'],
+            'luaran.*' => ['string', 'regex:/^(publikasi|hki|paten|produk|modul):\d+$/'],
 
             'bukti' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'laporan' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
