@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\LogAktivitas;
 use App\Services\AlurPelaksanaan;
 use App\Services\AlurProposal;
 use App\Services\AlurReview;
@@ -35,3 +36,6 @@ Artisan::command('laporan:ingatkan', function (AlurPelaksanaan $pelaksanaan) {
 })->purpose('Ingatkan ketua 14, 7, dan 1 hari sebelum batas laporan kemajuan dan laporan akhir');
 
 Schedule::command('laporan:ingatkan')->dailyAt('07:05');
+
+// Activity log lines older than LogAktivitas::SIMPAN_BULAN are removed.
+Schedule::command('model:prune', ['--model' => [LogAktivitas::class]])->dailyAt('01:00');

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\PencatatAktivitas;
+use Closure;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -88,8 +90,47 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function assignRole(string ...$kode): void
     {
-        $this->roles()->syncWithoutDetaching(Role::whereIn('kode', $kode)->pluck('id'));
+        $this->ubahPeran(fn () => $this->roles()->syncWithoutDetaching(Role::whereIn('kode', $kode)->pluck('id')));
+    }
+
+    /**
+     * Give the user exactly these role codes. A kept unit head role keeps its unit.
+     *
+     * @param  list<string>  $kode
+     */
+    public function aturPeran(array $kode): void
+    {
+        $this->ubahPeran(fn () => $this->roles()->sync(Role::whereIn('kode', $kode)->pluck('id')));
+    }
+
+    /**
+     * Runs a change to the user's roles and logs it: pivot changes fire no model
+     * events, so the activity log would otherwise miss who gained or lost access.
+     */
+    public function ubahPeran(Closure $ubah): void
+    {
+        $lama = $this->ringkasanPeran();
+        $ubah();
         $this->unsetRelation('roles');
+        $baru = $this->ringkasanPeran();
+
+        if ($lama !== $baru) {
+            app(PencatatAktivitas::class)->catatPeran($this, $lama, $baru);
+        }
+    }
+
+    /**
+     * The role codes, a unit head's with their unit, e.g. "pimpinan_unit (prodi 3)".
+     *
+     * @return list<string>
+     */
+    private function ringkasanPeran(): array
+    {
+        return $this->roles()->get()->map(fn (Role $r) => $r->kode.match (true) {
+            $r->pivot->prodi_id !== null => " (prodi {$r->pivot->prodi_id})",
+            $r->pivot->fakultas_id !== null => " (fakultas {$r->pivot->fakultas_id})",
+            default => '',
+        })->sort()->values()->all();
     }
 
     /**

@@ -35,10 +35,10 @@ class PimpinanUnitController extends Controller
             return back()->withErrors(['unit' => 'Unit tidak ditemukan.']);
         }
 
-        $user->roles()->updateExistingPivot(Role::where('kode', Role::PIMPINAN_UNIT)->value('id'), [
+        $user->ubahPeran(fn () => $user->roles()->updateExistingPivot(Role::where('kode', Role::PIMPINAN_UNIT)->value('id'), [
             'prodi_id' => $jenis === 'prodi' ? (int) $id : null,
             'fakultas_id' => $jenis === 'fakultas' ? (int) $id : null,
-        ]);
+        ]));
 
         return back()->with('status', "Unit {$user->name} diperbarui.");
     }
