@@ -29,6 +29,7 @@ use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RiwayatPendidikanController;
 use App\Http\Controllers\Sistem\BidangFokusController;
+use App\Http\Controllers\Sistem\CadanganDriveController;
 use App\Http\Controllers\Sistem\FakultasController;
 use App\Http\Controllers\Sistem\IdentitasAplikasiController;
 use App\Http\Controllers\Sistem\ImporController;
@@ -218,6 +219,13 @@ Route::middleware(['auth', 'verified', 'role:'.Role::ADMIN_SISTEM])->prefix('sis
         Route::get('/', 'index')->name('index');
         Route::put('/', 'update')->name('update');
         Route::post('/', 'store')->middleware('throttle:3,1')->name('store');
+        Route::controller(CadanganDriveController::class)->prefix('drive')->name('drive.')->group(function () {
+            Route::put('/', 'update')->name('update');
+            Route::delete('/', 'destroy')->name('destroy');
+            Route::get('/hubungkan', 'hubungkan')->name('hubungkan');
+            Route::get('/kembali', 'kembaliDariGoogle')->name('kembali');
+            Route::post('/{nama}', 'kirim')->where('nama', '[A-Za-z0-9._-]+\.zip')->middleware('throttle:6,1')->name('kirim');
+        });
         Route::get('/{nama}', 'unduh')->where('nama', '[A-Za-z0-9._-]+\.zip')->name('unduh');
         Route::delete('/{nama}', 'destroy')->where('nama', '[A-Za-z0-9._-]+\.zip')->name('destroy');
     });

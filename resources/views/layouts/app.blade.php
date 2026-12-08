@@ -84,6 +84,13 @@
                 </div>
             </header>
 
+            @if ($pengguna->hasRole(\App\Models\Role::ADMIN_SISTEM) && ! request()->routeIs('sistem.pencadangan.*') && app(\App\Services\Pencadangan::class)->perluDiingatkan())
+                <div class="mx-4 mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 sm:mx-6 lg:mx-8">
+                    Sudah lebih dari {{ \App\Services\Pencadangan::INGATKAN_SETELAH_HARI }} hari tidak ada cadangan yang disalin keluar server.
+                    <a href="{{ route('sistem.pencadangan.index') }}" class="font-semibold underline">Unduh cadangan atau hubungkan Google Drive</a>.
+                </div>
+            @endif
+
             <!-- Page Heading -->
             @isset($header)
                 <div class="px-4 pt-6 sm:px-6 lg:px-8">

@@ -60,7 +60,8 @@
                         <x-secondary-button type="submit" ikon="download-cloud" :disabled="! $zipAda">Cadangkan sekarang</x-secondary-button>
                     </form>
                 </div>
-                <p class="mt-2 text-xs text-amber-700">Cadangan yang hanya ada di server ikut hilang bila server rusak. Unduh cadangan secara berkala dan simpan di tempat lain. Berkas .env (APP_KEY) tidak ikut dicadangkan, simpan salinannya sendiri.</p>
+                <p class="mt-2 text-xs text-amber-700">Cadangan yang hanya ada di server ikut hilang bila server rusak. Hubungkan Google Drive di bawah, atau unduh cadangan secara berkala dan simpan di tempat lain. Berkas .env (APP_KEY) tidak ikut dicadangkan, simpan salinannya sendiri.</p>
+                <p class="mt-1 text-xs text-gray-600">Terakhir disalin keluar server (diunduh atau ke Google Drive): {{ $cadangan->terakhirDisalinKeluar()?->translatedFormat('d M Y H:i') ?? 'belum pernah' }}.</p>
                 @if ($daftar->isEmpty())
                     <p class="mt-4 text-sm text-gray-600">Belum ada cadangan.</p>
                 @else
@@ -70,10 +71,18 @@
                             <tbody>
                                 @foreach ($daftar as $c)
                                     <tr class="border-b border-gray-100">
-                                        <td class="py-2 pe-4">{{ $c['nama'] }} <span class="text-xs text-gray-500">{{ $c['otomatis'] ? 'otomatis' : 'manual' }}</span></td>
+                                        <td class="py-2 pe-4">{{ $c['nama'] }} <span class="text-xs text-gray-500">{{ $c['otomatis'] ? 'otomatis' : 'manual' }}</span>
+                                            @if (isset($diDrive[$c['nama']]))<span class="ms-1 rounded bg-green-50 px-1.5 py-0.5 text-xs text-green-700">di Drive</span>@endif
+                                        </td>
                                         <td class="py-2 pe-4">{{ $c['waktu']->translatedFormat('d M Y H:i') }}</td>
                                         <td class="py-2 pe-4 text-end">{{ \App\Services\Pencadangan::ukuran($c['ukuran']) }}</td>
                                         <td class="py-2 text-end whitespace-nowrap">
+                                            @if ($drive->terhubung() && ! isset($diDrive[$c['nama']]))
+                                                <form method="POST" action="{{ route('sistem.pencadangan.drive.kirim', $c['nama']) }}" class="me-3 inline">
+                                                    @csrf
+                                                    <button type="submit" class="text-indigo-700 hover:underline">Kirim ke Drive</button>
+                                                </form>
+                                            @endif
                                             <a href="{{ route('sistem.pencadangan.unduh', $c['nama']) }}" class="text-indigo-700 hover:underline">Unduh</a>
                                             <form method="POST" action="{{ route('sistem.pencadangan.destroy', $c['nama']) }}" class="ms-3 inline" onsubmit="return confirm('Hapus cadangan ini?')">
                                                 @csrf
@@ -87,6 +96,49 @@
                         </table>
                     </div>
                 @endif
+            </x-kartu>
+
+            <x-kartu judul="Salinan ke Google Drive" ikon="upload-cloud">
+                @if ($drive->terhubung())
+                    <p class="text-sm text-gray-800">Terhubung dengan akun <strong>{{ $drive->akun() ?? 'Google' }}</strong>. Setiap cadangan baru ikut disalin ke folder <em>{{ \App\Services\CadanganDrive::NAMA_FOLDER }}</em> di Drive akun itu. Cadangan otomatis lama yang dihapus dari server juga dihapus dari Drive, jadi Drive menyimpan {{ \App\Services\Pencadangan::SIMPAN_OTOMATIS }} cadangan otomatis terbaru; salinan cadangan manual tetap ada.</p>
+                    <p class="mt-2 text-sm {{ str_starts_with((string) $drive->hasilTerakhir(), 'gagal') ? 'text-red-700' : 'text-gray-600' }}">Pengiriman terakhir: {{ $drive->hasilTerakhir() ?? 'belum ada' }}</p>
+                    <form method="POST" action="{{ route('sistem.pencadangan.drive.destroy') }}" class="mt-3" onsubmit="return confirm('Putuskan Google Drive? Salinan yang sudah ada di Drive tidak dihapus.')">
+                        @csrf
+                        @method('DELETE')
+                        <x-secondary-button type="submit" ikon="x-circle">Putuskan Google Drive</x-secondary-button>
+                    </form>
+                @else
+                    <p class="text-sm text-gray-600">Agar cadangan tetap aman bila server rusak, salin otomatis ke Google Drive kampus. Langkah sekali saja:</p>
+                    <ol class="mt-2 list-decimal space-y-1 ps-5 text-sm text-gray-700">
+                        <li>Di <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="text-indigo-700 hover:underline">Google Cloud Console</a>, buat proyek, lalu aktifkan <strong>Google Drive API</strong>.</li>
+                        <li>Di <em>Google Auth Platform</em>, atur layar persetujuan. Untuk akun Google Workspace kampus pilih <strong>Internal</strong>; bila <strong>External</strong>, ubah status publikasinya ke <strong>In production</strong>, karena izin aplikasi berstatus <em>Testing</em> kedaluwarsa setelah 7 hari.</li>
+                        <li>Buat <em>OAuth client ID</em> jenis <strong>Web application</strong> dengan <em>Authorized redirect URI</em> berikut, lalu salin Client ID dan Client secret ke sini.</li>
+                    </ol>
+                    <pre class="mt-2 overflow-x-auto rounded bg-gray-100 p-2 text-xs">{{ $drive->urlKembali() }}</pre>
+                    <p class="mt-1 text-xs text-gray-600">Aplikasi hanya meminta izin <code>drive.file</code>: ia hanya bisa melihat berkas yang dibuatnya sendiri, bukan isi Drive lainnya.</p>
+                @endif
+
+                <form method="POST" action="{{ route('sistem.pencadangan.drive.update') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+                    @csrf
+                    @method('PUT')
+                    <div>
+                        <x-input-label for="client_id" value="Client ID" ikon="key" />
+                        <x-text-input id="client_id" name="client_id" class="mt-1 block w-full" :value="old('client_id', $drive->clientId())" autocomplete="off" />
+                    </div>
+                    <div>
+                        <x-input-label for="client_secret" value="Client secret" ikon="lock" />
+                        <x-text-input id="client_secret" name="client_secret" type="password" class="mt-1 block w-full" autocomplete="new-password"
+                            :placeholder="$drive->siap() ? 'Tersimpan; kosongkan bila tidak diganti' : ''" />
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+                        <x-primary-button ikon="save">Simpan klien</x-primary-button>
+                        @if ($drive->siap() && ! $drive->terhubung())
+                            <a href="{{ route('sistem.pencadangan.drive.hubungkan') }}" class="inline-flex items-center gap-2 rounded-md border border-indigo-600 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
+                                <x-ikon nama="link" class="h-4 w-4" /> Hubungkan akun Google
+                            </a>
+                        @endif
+                    </div>
+                </form>
             </x-kartu>
 
             <x-kartu judul="Tugas berkala" ikon="activity">

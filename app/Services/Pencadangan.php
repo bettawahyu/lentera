@@ -18,7 +18,8 @@ use ZipArchive;
  * dump (for MySQL/MariaDB one that phpMyAdmin can import) and, when chosen,
  * the uploaded files. Automatic backups run every few days (two by default)
  * counted from the first one, as a TugasBerkala job, and only the newest
- * seven are kept; backups made with the button stay until deleted.
+ * seven are kept; backups made with the button stay until deleted. When a
+ * Google account is connected, each backup is also copied to Google Drive.
  */
 class Pencadangan
 {
@@ -26,6 +27,9 @@ class Pencadangan
 
     /** Automatic backups kept; older automatic ones are deleted. */
     public const SIMPAN_OTOMATIS = 7;
+
+    /** The system admin is reminded when no backup has left the server for this long. */
+    public const INGATKAN_SETELAH_HARI = 7;
 
     private const BARIS_PER_INSERT = 100;
 
@@ -97,10 +101,18 @@ class Pencadangan
         }
 
         Pengaturan::simpan('cadangan.hasil_terakhir', 'berhasil: '.$nama);
+        Log::info("Cadangan dibuat: {$nama}");
+        $drive = app(CadanganDrive::class);
+        if ($drive->terhubung()) {
+            try {
+                $drive->kirim($nama);
+            } catch (RuntimeException) {
+                // Noted on the backup page; the backup on the server stands.
+            }
+        }
         if ($otomatis) {
             $this->buangYangLama();
         }
-        Log::info("Cadangan dibuat: {$nama}");
 
         return $nama;
     }
@@ -140,17 +152,55 @@ class Pencadangan
         return $this->daftar()->contains('nama', $nama) ? self::FOLDER.'/'.$nama : null;
     }
 
+    /** Deletes a backup from the server; a copy on Google Drive stays there. */
     public function hapus(string $nama): bool
     {
         $path = $this->path($nama);
+        if ($path === null || ! Storage::delete($path)) {
+            return false;
+        }
+        app(CadanganDrive::class)->lupakanBerkas($nama);
 
-        return $path !== null && Storage::delete($path);
+        return true;
     }
 
+    /** Called when a backup is downloaded or copied to Google Drive. */
+    public function tandaiDisalinKeluar(): void
+    {
+        Pengaturan::simpan('cadangan.terakhir_keluar', now()->toIso8601String());
+    }
+
+    public function terakhirDisalinKeluar(): ?Carbon
+    {
+        $nilai = Pengaturan::nilai('cadangan.terakhir_keluar');
+
+        return $nilai ? Carbon::parse($nilai) : null;
+    }
+
+    /**
+     * True when backups exist but none has been downloaded or copied to
+     * Google Drive for INGATKAN_SETELAH_HARI days, so losing the server
+     * would lose them all.
+     */
+    public function perluDiingatkan(): bool
+    {
+        $terakhir = $this->terakhirDisalinKeluar();
+        if ($terakhir !== null && $terakhir->gt(now()->subDays(self::INGATKAN_SETELAH_HARI))) {
+            return false;
+        }
+
+        return $this->daftar()->isNotEmpty();
+    }
+
+    /** Old automatic backups go, from the server and from Google Drive alike. */
     private function buangYangLama(): void
     {
+        $drive = app(CadanganDrive::class);
         $this->daftar()->filter(fn ($c) => $c['otomatis'])->slice(self::SIMPAN_OTOMATIS)
-            ->each(fn ($c) => Storage::delete(self::FOLDER.'/'.$c['nama']));
+            ->each(function ($c) use ($drive) {
+                Storage::delete(self::FOLDER.'/'.$c['nama']);
+                $drive->hapus($c['nama']);
+            });
     }
 
     private function salinDatabase(string $folder): string

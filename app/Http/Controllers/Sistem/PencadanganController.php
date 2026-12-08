@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sistem;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengaturan;
+use App\Services\CadanganDrive;
 use App\Services\Pencadangan;
 use App\Services\TugasBerkala;
 use Illuminate\Http\RedirectResponse;
@@ -21,10 +22,12 @@ class PencadanganController extends Controller
 {
     public function __construct(private Pencadangan $cadangan) {}
 
-    public function index(TugasBerkala $tugas): View
+    public function index(TugasBerkala $tugas, CadanganDrive $drive): View
     {
         return view('sistem.pencadangan.index', [
             'cadangan' => $this->cadangan,
+            'drive' => $drive,
+            'diDrive' => $drive->berkas(),
             'daftar' => $this->cadangan->daftar(),
             'tugas' => collect($tugas->daftar())->map(fn ($t, $nama) => [
                 'label' => $t['label'],
@@ -71,6 +74,7 @@ class PencadanganController extends Controller
     {
         $path = $this->cadangan->path($nama);
         abort_if($path === null, 404);
+        $this->cadangan->tandaiDisalinKeluar();
 
         return Storage::download($path, $nama);
     }
