@@ -49,7 +49,8 @@ test('the admin connects a Google account through OAuth', function () {
 
     $this->actingAs($this->admin)->get(route('sistem.pencadangan.index'))->assertOk()
         ->assertSee('Salinan ke Google Drive')->assertSee(route('sistem.pencadangan.drive.kembali'))
-        ->assertDontSee('Hubungkan akun Google');
+        ->assertSee('Tidak tersedia')->assertSee('akun email institusi')->assertDontSee('Hubungkan akun Google');
+    expect(app(CadanganDrive::class)->status())->toBe('tidak_tersedia');
 
     $this->actingAs($this->admin)->put(route('sistem.pencadangan.drive.update'), ['client_id' => 'klien.apps.googleusercontent.com', 'client_secret' => 'rahasia'])
         ->assertSessionHasNoErrors();
@@ -67,7 +68,7 @@ test('the admin connects a Google account through OAuth', function () {
         ->assertRedirect(route('sistem.pencadangan.index'))->assertSessionHasNoErrors();
 
     $drive = app(CadanganDrive::class);
-    expect($drive->terhubung())->toBeTrue()->and($drive->akun())->toBe('lppm@kampus.ac.id')
+    expect($drive->status())->toBe('terhubung')->and($drive->akun())->toBe('lppm@kampus.ac.id')
         ->and(Pengaturan::nilai('gdrive.folder_id'))->toBe('folder-baru');
     Http::assertSent(fn (Request $r) => $r->url() === 'https://oauth2.googleapis.com/token' && $r['code'] === 'kode-1' && $r['client_secret'] === 'rahasia');
 
@@ -105,9 +106,10 @@ test('a failed upload keeps the backup, is shown, and can be sent again by hand'
 
     $nama = app(Pencadangan::class)->buat();
     expect(app(Pencadangan::class)->daftar())->toHaveCount(1)
-        ->and(app(CadanganDrive::class)->hasilTerakhir())->toStartWith('gagal')->toContain('Hubungkan ulang');
-
-    $this->actingAs($this->admin)->get(route('sistem.pencadangan.index'))->assertSee('Kirim ke Drive');
+        ->and(app(CadanganDrive::class)->hasilTerakhir())->toStartWith('gagal')->toContain('Hubungkan ulang')
+        // A token Google no longer honours leaves Drive not connected.
+        ->and(app(CadanganDrive::class)->status())->toBe('tidak_terhubung');
+    $this->actingAs($this->admin)->get(route('sistem.pencadangan.index'))->assertSee('Tidak terhubung')->assertSee('Hubungkan akun Google');
 
     Pengaturan::simpan('gdrive.refresh_token', Crypt::encryptString('segar'));
     $this->actingAs($this->admin)->post(route('sistem.pencadangan.drive.kirim', $nama))->assertSessionHasNoErrors();
@@ -139,4 +141,32 @@ test('only the system admin reaches the Drive settings', function () {
     $this->actingAs($dosen)->put(route('sistem.pencadangan.drive.update'), ['client_id' => 'x'])->assertForbidden();
     $this->actingAs($dosen)->get(route('sistem.pencadangan.drive.hubungkan'))->assertForbidden();
     $this->actingAs($dosen)->get(route('profile.edit'))->assertDontSee('disalin keluar server');
+});
+
+test('a connection is saved only once its folder exists on Drive', function () {
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'akses', 'refresh_token' => 'segar']),
+        'www.googleapis.com/drive/v3/about*' => Http::response(['user' => ['emailAddress' => 'lppm@kampus.ac.id']]),
+        'www.googleapis.com/drive/v3/files*' => Http::response(['error' => ['message' => 'Rate limit']], 500),
+    ]);
+    Pengaturan::simpan('gdrive.client_id', 'klien');
+    Pengaturan::simpan('gdrive.client_secret', Crypt::encryptString('rahasia'));
+
+    expect(fn () => app(CadanganDrive::class)->sambungkan('kode', null))->toThrow(RuntimeException::class, 'Rate limit');
+    expect(app(CadanganDrive::class)->status())->toBe('tidak_terhubung')->and(app(CadanganDrive::class)->akun())->toBeNull();
+});
+
+test('a temporary failure on Drive keeps it connected', function () {
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'akses']),
+        'www.googleapis.com/upload/drive/v3/files*' => Http::response(['error' => ['message' => 'Server sibuk']], 503),
+    ]);
+    Pengaturan::simpan('gdrive.client_id', 'klien');
+    Pengaturan::simpan('gdrive.client_secret', Crypt::encryptString('rahasia'));
+    Pengaturan::simpan('gdrive.refresh_token', Crypt::encryptString('segar'));
+    Pengaturan::simpan('gdrive.folder_id', 'folder-1');
+
+    app(Pencadangan::class)->buat();
+    expect(app(CadanganDrive::class)->status())->toBe('terhubung')
+        ->and(app(CadanganDrive::class)->hasilTerakhir())->toStartWith('gagal')->toContain('Server sibuk');
 });

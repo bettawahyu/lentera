@@ -99,6 +99,21 @@
             </x-kartu>
 
             <x-kartu judul="Salinan ke Google Drive" ikon="upload-cloud">
+                @php($statusDrive = $drive->status())
+                <p class="mb-3 text-sm text-gray-700">Status:
+                    <span @class(['ms-1 rounded px-2 py-0.5 text-xs font-semibold',
+                        'bg-green-50 text-green-700' => $statusDrive === 'terhubung',
+                        'bg-amber-50 text-amber-800' => $statusDrive === 'tidak_terhubung',
+                        'bg-gray-100 text-gray-700' => $statusDrive === 'tidak_tersedia'])>{{ \App\Services\CadanganDrive::STATUS[$statusDrive] }}</span>
+                    @if ($statusDrive === 'tidak_tersedia')
+                        <span class="ms-1 text-xs text-gray-600">Client ID dan Client secret belum diisi; admin cukup diingatkan untuk mengunduh cadangan.</span>
+                    @elseif ($statusDrive === 'tidak_terhubung')
+                        <span class="ms-1 text-xs text-gray-600">Klien OAuth sudah diisi, tetapi belum ada akun Google yang terhubung.</span>
+                    @endif
+                </p>
+                @if ($statusDrive === 'tidak_terhubung' && str_starts_with((string) $drive->hasilTerakhir(), 'gagal'))
+                    <p class="mb-3 text-sm text-red-700">{{ $drive->hasilTerakhir() }}</p>
+                @endif
                 @if ($drive->terhubung())
                     <p class="text-sm text-gray-800">Terhubung dengan akun <strong>{{ $drive->akun() ?? 'Google' }}</strong>. Setiap cadangan baru ikut disalin ke folder <em>{{ \App\Services\CadanganDrive::NAMA_FOLDER }}</em> di Drive akun itu. Cadangan otomatis lama yang dihapus dari server juga dihapus dari Drive, jadi Drive menyimpan {{ \App\Services\Pencadangan::SIMPAN_OTOMATIS }} cadangan otomatis terbaru; salinan cadangan manual tetap ada.</p>
                     <p class="mt-2 text-sm {{ str_starts_with((string) $drive->hasilTerakhir(), 'gagal') ? 'text-red-700' : 'text-gray-600' }}">Pengiriman terakhir: {{ $drive->hasilTerakhir() ?? 'belum ada' }}</p>
@@ -115,6 +130,7 @@
                         <li>Buat <em>OAuth client ID</em> jenis <strong>Web application</strong> dengan <em>Authorized redirect URI</em> berikut, lalu salin Client ID dan Client secret ke sini.</li>
                     </ol>
                     <pre class="mt-2 overflow-x-auto rounded bg-gray-100 p-2 text-xs">{{ $drive->urlKembali() }}</pre>
+                    <p class="mt-2 rounded-md border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900"><strong>Akun mana yang dipakai?</strong> Dengan akun Gmail pribadi, Client ID dan Client secret bisa dibuat sendiri di Google Cloud Console. Dengan akun email institusi (Google Workspace kampus), pembuatan proyek Google Cloud atau pemberian akses aplikasi biasanya diatur admin Google Workspace, jadi hubungi pihak TI/pengelola akun institusi untuk dibuatkan atau diizinkan. Cadangan tersimpan di Drive akun yang dihubungkan.</p>
                     <p class="mt-1 text-xs text-gray-600">Aplikasi hanya meminta izin <code>drive.file</code>: ia hanya bisa melihat berkas yang dibuatnya sendiri, bukan isi Drive lainnya.</p>
                 @endif
 
