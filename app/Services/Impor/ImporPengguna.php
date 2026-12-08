@@ -110,7 +110,7 @@ class ImporPengguna extends ImporExcel
             foreach (array_column($hasil, 'data') as $b) {
                 $user = User::create(['name' => $b['nama'], 'email' => $b['email'], 'password' => Crypt::decryptString($b['sandi_terenkripsi'])]);
                 $user->forceFill(['email_verified_at' => now(), 'wajib_ganti_password' => true])->save();
-                $user->roles()->sync(Role::whereIn('kode', self::bacaPeran($b['peran'])[0])->pluck('id'));
+                $user->aturPeran(self::bacaPeran($b['peran'])[0]);
             }
 
             return count($hasil);

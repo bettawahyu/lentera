@@ -51,6 +51,24 @@ test('a change to bookkeeping columns alone is not logged', function () {
     expect(LogAktivitas::count())->toBe($sebelum);
 });
 
+test('granting or revoking a role is logged as a change to the user', function () {
+    $admin = adminLog();
+    $user = User::factory()->create(['name' => 'Budi Operator']);
+    $user->assignRole(Role::DOSEN);
+
+    $this->actingAs($admin)->put(route('sistem.pengguna.update', $user), [
+        'name' => 'Budi Operator', 'email' => $user->email, 'peran' => [Role::DOSEN, Role::OPERATOR],
+    ])->assertSessionHasNoErrors();
+    $user->assignRole(Role::OPERATOR);
+
+    $log = LogAktivitas::where('subjek_type', User::class)->where('subjek_id', $user->id)
+        ->where('perubahan', 'like', '%peran%')->orderBy('id')->get();
+    expect($log)->toHaveCount(2)
+        ->and($log[1]->perubahan)->toBe(['lama' => ['peran' => Role::DOSEN], 'baru' => ['peran' => Role::DOSEN.', '.Role::OPERATOR]])
+        ->and($log[1]->user_id)->toBe($admin->id)
+        ->and($log[1]->keterangan)->toBe('Budi Operator');
+});
+
 test('sign-ins, failed sign-ins and sign-outs are logged', function () {
     $user = User::factory()->create(['email' => 'ani@kampus.ac.id']);
 

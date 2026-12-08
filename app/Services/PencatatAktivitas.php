@@ -64,6 +64,23 @@ class PencatatAktivitas
         ]);
     }
 
+    /**
+     * A change to a user's roles, written as a change to the user.
+     *
+     * @param  list<string>  $lama
+     * @param  list<string>  $baru
+     */
+    public function catatPeran(User $user, array $lama, array $baru): void
+    {
+        $this->tulis([
+            'aksi' => 'diubah',
+            'subjek_type' => User::class,
+            'subjek_id' => $user->id,
+            'keterangan' => $user->name,
+            'perubahan' => ['lama' => ['peran' => implode(', ', $lama)], 'baru' => ['peran' => implode(', ', $baru)]],
+        ]);
+    }
+
     public function catat(string $aksi, ?User $user = null, ?string $keterangan = null): void
     {
         $this->tulis(['aksi' => $aksi, 'keterangan' => $keterangan], $user);

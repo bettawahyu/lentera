@@ -46,7 +46,7 @@ class PenggunaController extends Controller
         $user->markEmailAsVerified();
         // The admin chose this password, so the user replaces it on first login.
         $user->forceFill(['wajib_ganti_password' => true])->save();
-        $user->roles()->sync(Role::whereIn('kode', $data['peran'])->pluck('id'));
+        $user->aturPeran($data['peran']);
 
         return redirect()->route('sistem.pengguna.index')->with('status', "Akun {$user->name} dibuat.");
     }
@@ -73,7 +73,7 @@ class PenggunaController extends Controller
         $pengguna->save();
 
         // sync() leaves the unit of a kept pimpinan_unit role untouched.
-        $pengguna->roles()->sync(Role::whereIn('kode', $data['peran'])->pluck('id'));
+        $pengguna->aturPeran($data['peran']);
 
         return redirect()->route('sistem.pengguna.index')->with('status', "Akun {$pengguna->name} diperbarui.");
     }
