@@ -35,7 +35,7 @@ Artisan::command('cadangan:buat', function (Pencadangan $cadangan) {
 })->purpose('Buat cadangan basis data dan berkas unggahan sekarang');
 
 Artisan::command('tugas:jalankan', function (TugasBerkala $tugas) {
-    $jalan = $tugas->jalankanYangJatuhTempo();
+    $jalan = $tugas->dariCron();
     $this->info($jalan === [] ? 'Tidak ada tugas yang jatuh tempo.' : 'Dijalankan: '.implode(', ', $jalan));
 })->purpose('Jalankan tugas berkala yang jatuh tempo (pengingat, pengumuman, pembersihan log, pencadangan)');
 

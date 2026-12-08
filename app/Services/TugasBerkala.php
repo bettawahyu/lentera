@@ -23,11 +23,20 @@ class TugasBerkala
 
     private const KUNCI_KUNCI = 'tugas-berkala-jalan';
 
+    public const PEMICU = [
+        'kunjungan' => 'Kunjungan pengguna (shared hosting, tanpa cron)',
+        'cron' => 'Cron server (VPS), menjalankan schedule:run tiap menit',
+    ];
+
+    /** With cron chosen, visits take over again when cron has not run for this long. */
+    private const CRON_DIANGGAP_MATI_MENIT = 60;
+
     public function __construct(private Pencadangan $cadangan) {}
 
     /**
      * Every job with its label, the earliest time of day it may run, and how
-     * often: 'harian', 'mingguan', or a number of minutes.
+     * often: 'harian', 'mingguan', 'hari:N' (every N days counted from the
+     * last run), or a number of minutes.
      *
      * @return array<string, array{label: string, jam: ?string, tiap: string|int, jalankan: Closure(): void}>
      */
@@ -44,7 +53,7 @@ class TugasBerkala
                 'jalankan' => fn () => Artisan::call('laporan:ingatkan')],
             'bersihkan-log' => ['label' => 'Hapus log aktivitas lebih dari setahun', 'jam' => '01:00', 'tiap' => 'harian',
                 'jalankan' => fn () => Artisan::call('model:prune', ['--model' => [LogAktivitas::class]])],
-            'cadangan' => ['label' => 'Pencadangan otomatis', 'jam' => $this->cadangan->jam(), 'tiap' => $this->cadangan->frekuensi(),
+            'cadangan' => ['label' => 'Pencadangan otomatis', 'jam' => $this->cadangan->jam(), 'tiap' => 'hari:'.$this->cadangan->tiapHari(),
                 'jalankan' => fn () => $this->cadangan->buat(otomatis: true)],
         ];
     }
@@ -54,6 +63,9 @@ class TugasBerkala
      */
     public function setelahKunjungan(): void
     {
+        if ($this->pemicu() === 'cron' && $this->cronHidup()) {
+            return;
+        }
         if (! Cache::add(self::KUNCI_KUNJUNGAN, true, 60)) {
             return;
         }
@@ -100,6 +112,35 @@ class TugasBerkala
         return $jalan;
     }
 
+    public function pemicu(): string
+    {
+        $nilai = Pengaturan::nilai('jadwal.pemicu', 'kunjungan');
+
+        return array_key_exists($nilai, self::PEMICU) ? $nilai : 'kunjungan';
+    }
+
+    /**
+     * Called by the `tugas:jalankan` command, which the server's cron runs through schedule:run.
+     */
+    public function dariCron(): array
+    {
+        Cache::put('tugas-berkala-cron-terakhir', now()->toIso8601String(), now()->addDays(7));
+
+        return $this->jalankanYangJatuhTempo();
+    }
+
+    public function cronTerakhir(): ?Carbon
+    {
+        $nilai = Cache::get('tugas-berkala-cron-terakhir');
+
+        return $nilai ? Carbon::parse($nilai)->setTimezone(config('app.timezone')) : null;
+    }
+
+    public function cronHidup(): bool
+    {
+        return $this->cronTerakhir()?->gt(now()->subMinutes(self::CRON_DIANGGAP_MATI_MENIT)) ?? false;
+    }
+
     public function terakhir(string $nama): ?Carbon
     {
         $nilai = Pengaturan::nilai("tugas.{$nama}.terakhir_at");
@@ -114,7 +155,8 @@ class TugasBerkala
 
     /**
      * Due when it never ran, or when the period's start (today at the given
-     * time, or this week's Monday for weekly jobs) has passed since it last ran.
+     * time, this week's Monday for weekly jobs, or N days after the last run)
+     * has passed since it last ran.
      */
     public function jatuhTempo(string|int $tiap, ?string $jam, ?Carbon $terakhir, ?Carbon $sekarang = null): bool
     {
@@ -124,6 +166,15 @@ class TugasBerkala
         }
 
         [$h, $m] = array_map('intval', explode(':', $jam ?? '00:00'));
+        if (str_starts_with($tiap, 'hari:')) {
+            // Every N days from the last run, at the set time; the first run waits only for that time of day.
+            $berikut = $terakhir === null
+                ? $sekarang->copy()->setTime($h, $m)
+                : $terakhir->copy()->setTimezone($sekarang->getTimezone())->startOfDay()->addDays((int) substr($tiap, 5))->setTime($h, $m);
+
+            return $sekarang->gte($berikut);
+        }
+
         $mulai = $sekarang->copy()->setTime($h, $m);
         if ($tiap === 'mingguan') {
             $mulai = $mulai->startOfWeek()->setTime($h, $m);

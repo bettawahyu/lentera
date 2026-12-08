@@ -15,27 +15,29 @@ use ZipArchive;
 
 /**
  * Backups as one zip in storage/app/private/cadangan: the database as an SQL
- * dump (for MySQL/MariaDB one that phpMyAdmin can import) and, when chosen, the uploaded files. Only the newest N are kept.
- * Runs on demand or, without cron, as a TugasBerkala job.
+ * dump (for MySQL/MariaDB one that phpMyAdmin can import) and, when chosen,
+ * the uploaded files. Automatic backups run every few days (two by default)
+ * counted from the first one, as a TugasBerkala job, and only the newest
+ * seven are kept; backups made with the button stay until deleted.
  */
 class Pencadangan
 {
     public const FOLDER = 'cadangan';
 
-    public const FREKUENSI = ['harian' => 'Setiap hari', 'mingguan' => 'Setiap minggu (Senin)'];
+    /** Automatic backups kept; older automatic ones are deleted. */
+    public const SIMPAN_OTOMATIS = 7;
 
     private const BARIS_PER_INSERT = 100;
 
     public function aktif(): bool
     {
-        return Pengaturan::nilai('cadangan.aktif', '0') === '1';
+        return Pengaturan::nilai('cadangan.aktif', '1') === '1';
     }
 
-    public function frekuensi(): string
+    /** Days between automatic backups. */
+    public function tiapHari(): int
     {
-        $nilai = Pengaturan::nilai('cadangan.frekuensi', 'harian');
-
-        return array_key_exists($nilai, self::FREKUENSI) ? $nilai : 'harian';
+        return min(30, max(1, (int) Pengaturan::nilai('cadangan.tiap_hari', '2')));
     }
 
     public function jam(): string
@@ -43,11 +45,6 @@ class Pencadangan
         $nilai = (string) Pengaturan::nilai('cadangan.jam', '02:00');
 
         return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $nilai) ? $nilai : '02:00';
-    }
-
-    public function jumlahDisimpan(): int
-    {
-        return max(1, (int) Pengaturan::nilai('cadangan.simpan', '7'));
     }
 
     public function sertakanBerkas(): bool
@@ -100,7 +97,9 @@ class Pencadangan
         }
 
         Pengaturan::simpan('cadangan.hasil_terakhir', 'berhasil: '.$nama);
-        $this->buangYangLama();
+        if ($otomatis) {
+            $this->buangYangLama();
+        }
         Log::info("Cadangan dibuat: {$nama}");
 
         return $nama;
@@ -109,13 +108,14 @@ class Pencadangan
     /**
      * The backups on the server, newest first.
      *
-     * @return Collection<int, array{nama: string, ukuran: int, waktu: Carbon}>
+     * @return Collection<int, array{nama: string, ukuran: int, waktu: Carbon, otomatis: bool}>
      */
     public function daftar(): Collection
     {
         return collect(Storage::files(self::FOLDER))
             ->filter(fn ($p) => str_ends_with($p, '.zip'))
-            ->map(fn ($p) => ['nama' => basename($p), 'ukuran' => Storage::size($p), 'waktu' => now()->setTimestamp(Storage::lastModified($p))])
+            ->map(fn ($p) => ['nama' => basename($p), 'ukuran' => Storage::size($p), 'waktu' => now()->setTimestamp(Storage::lastModified($p)),
+                'otomatis' => str_ends_with($p, '-otomatis.zip')])
             ->sortByDesc('nama')
             ->values();
     }
@@ -149,7 +149,8 @@ class Pencadangan
 
     private function buangYangLama(): void
     {
-        $this->daftar()->slice($this->jumlahDisimpan())->each(fn ($c) => Storage::delete(self::FOLDER.'/'.$c['nama']));
+        $this->daftar()->filter(fn ($c) => $c['otomatis'])->slice(self::SIMPAN_OTOMATIS)
+            ->each(fn ($c) => Storage::delete(self::FOLDER.'/'.$c['nama']));
     }
 
     private function salinDatabase(string $folder): string

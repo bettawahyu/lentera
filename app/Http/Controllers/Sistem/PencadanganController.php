@@ -32,6 +32,9 @@ class PencadanganController extends Controller
                 'hasil' => $tugas->hasil($nama),
             ]),
             'hasilTerakhir' => Pengaturan::nilai('cadangan.hasil_terakhir'),
+            'pemicu' => $tugas->pemicu(),
+            'cronTerakhir' => $tugas->cronTerakhir(),
+            'cronHidup' => $tugas->cronHidup(),
             'zipAda' => class_exists(\ZipArchive::class),
         ]);
     }
@@ -39,15 +42,15 @@ class PencadanganController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'frekuensi' => ['required', 'in:'.implode(',', array_keys(Pencadangan::FREKUENSI))],
+            'tiap_hari' => ['required', 'integer', 'between:1,30'],
             'jam' => ['required', 'date_format:H:i'],
-            'simpan' => ['required', 'integer', 'between:1,60'],
+            'pemicu' => ['required', 'in:'.implode(',', array_keys(TugasBerkala::PEMICU))],
         ]);
 
         Pengaturan::simpan('cadangan.aktif', $request->boolean('aktif') ? '1' : '0', $request->user());
-        Pengaturan::simpan('cadangan.frekuensi', $data['frekuensi'], $request->user());
+        Pengaturan::simpan('cadangan.tiap_hari', (string) $data['tiap_hari'], $request->user());
         Pengaturan::simpan('cadangan.jam', $data['jam'], $request->user());
-        Pengaturan::simpan('cadangan.simpan', (string) $data['simpan'], $request->user());
+        Pengaturan::simpan('jadwal.pemicu', $data['pemicu'], $request->user());
         Pengaturan::simpan('cadangan.sertakan_berkas', $request->boolean('sertakan_berkas') ? '1' : '0', $request->user());
 
         return redirect()->route('sistem.pencadangan.index')->with('status', 'Pengaturan pencadangan disimpan.');

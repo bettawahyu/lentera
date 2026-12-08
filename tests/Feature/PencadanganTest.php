@@ -35,10 +35,16 @@ test('a job is due once per period, from its time of day', function () {
         ->and($tugas->jatuhTempo('mingguan', '02:00', Carbon::parse('2026-12-06 03:00'), $sekarang))->toBeTrue()
         ->and($tugas->jatuhTempo('mingguan', '02:00', Carbon::parse('2026-12-07 02:30'), $sekarang))->toBeFalse()
         ->and($tugas->jatuhTempo(5, null, Carbon::parse('2026-12-08 08:56'), $sekarang))->toBeFalse()
-        ->and($tugas->jatuhTempo(5, null, Carbon::parse('2026-12-08 08:55'), $sekarang))->toBeTrue();
+        ->and($tugas->jatuhTempo(5, null, Carbon::parse('2026-12-08 08:55'), $sekarang))->toBeTrue()
+        // Every two days counted from the last run: run on 6 Dec at 02:10, next from 8 Dec 02:00.
+        ->and($tugas->jatuhTempo('hari:2', '02:00', null, $sekarang))->toBeTrue()
+        ->and($tugas->jatuhTempo('hari:2', '02:00', Carbon::parse('2026-12-07 02:10'), $sekarang))->toBeFalse()
+        ->and($tugas->jatuhTempo('hari:2', '02:00', Carbon::parse('2026-12-06 02:10'), $sekarang))->toBeTrue()
+        ->and($tugas->jatuhTempo('hari:2', '10:00', Carbon::parse('2026-12-06 10:10'), $sekarang))->toBeFalse();
 });
 
 test('due jobs run once, and their bookkeeping stays out of the activity log', function () {
+    Pengaturan::simpan('cadangan.aktif', '0');
     $tugas = app(TugasBerkala::class);
 
     $pertama = $tugas->jalankanYangJatuhTempo();
@@ -57,40 +63,56 @@ test('the automatic backup runs as a job only when switched on', function () {
         ->and(app(Pencadangan::class)->daftar()[0]['nama'])->toEndWith('-otomatis.zip');
 });
 
-test('a backup holds the database and only the newest are kept', function () {
-    Pengaturan::simpan('cadangan.simpan', '2');
+test('a backup holds the database; only the newest seven automatic ones are kept, manual ones stay', function () {
     $cadangan = app(Pencadangan::class);
 
-    foreach (['2026-12-01 02:00', '2026-12-02 02:00', '2026-12-03 02:00'] as $waktu) {
-        $this->travelTo(Carbon::parse($waktu));
-        $cadangan->buat();
+    $this->travelTo(Carbon::parse('2026-11-30 10:00'));
+    $manual = $cadangan->buat();
+    foreach (range(1, 8) as $hari) {
+        $this->travelTo(Carbon::parse('2026-12-01 02:00')->addDays(($hari - 1) * 2));
+        $cadangan->buat(otomatis: true);
     }
 
     $daftar = $cadangan->daftar();
-    expect($daftar->pluck('nama')->all())->toBe(['cadangan-20261203-020000.zip', 'cadangan-20261202-020000.zip']);
+    expect($daftar->where('otomatis', true))->toHaveCount(Pencadangan::SIMPAN_OTOMATIS)
+        ->and($daftar->pluck('nama'))->toContain($manual)->not->toContain('cadangan-20261201-020000-otomatis.zip')
+        ->and($daftar[0]['nama'])->toBe('cadangan-20261215-020000-otomatis.zip');
 
     $zip = new ZipArchive;
-    $zip->open(Storage::path('cadangan/cadangan-20261203-020000.zip'));
+    $zip->open(Storage::path('cadangan/'.$daftar[0]['nama']));
     expect($zip->locateName('database.sql'))->not->toBeFalse()
         ->and($zip->locateName('BACA-SAYA.txt'))->not->toBeFalse();
     $zip->close();
+});
+
+test('with cron chosen, visits stand aside while cron runs and take over when it stops', function () {
+    $tugas = app(TugasBerkala::class);
+    Pengaturan::simpan('jadwal.pemicu', 'cron');
+
+    expect($tugas->cronHidup())->toBeFalse();
+    $this->artisan('tugas:jalankan')->assertSuccessful();
+    expect($tugas->cronHidup())->toBeTrue()->and($tugas->cronTerakhir())->not->toBeNull();
+
+    $this->travel(61)->minutes();
+    expect($tugas->cronHidup())->toBeFalse();
 });
 
 test('the admin sets the schedule, backs up now, downloads and deletes', function () {
     $admin = adminCadangan();
 
     $this->actingAs($admin)->put(route('sistem.pencadangan.update'), [
-        'aktif' => '1', 'frekuensi' => 'mingguan', 'jam' => '03:30', 'simpan' => 5,
+        'aktif' => '1', 'tiap_hari' => 3, 'jam' => '03:30', 'pemicu' => 'cron',
     ])->assertSessionHasNoErrors();
     $cadangan = app(Pencadangan::class);
-    expect($cadangan->aktif())->toBeTrue()->and($cadangan->frekuensi())->toBe('mingguan')
-        ->and($cadangan->jam())->toBe('03:30')->and($cadangan->jumlahDisimpan())->toBe(5)
+    expect($cadangan->aktif())->toBeTrue()->and($cadangan->tiapHari())->toBe(3)
+        ->and($cadangan->jam())->toBe('03:30')->and(app(TugasBerkala::class)->pemicu())->toBe('cron')
         ->and($cadangan->sertakanBerkas())->toBeFalse();
 
     $this->actingAs($admin)->post(route('sistem.pencadangan.store'))->assertSessionHasNoErrors();
     $nama = $cadangan->daftar()[0]['nama'];
 
-    $this->actingAs($admin)->get(route('sistem.pencadangan.index'))->assertOk()->assertSee($nama)->assertSee('Pencadangan otomatis');
+    $this->actingAs($admin)->get(route('sistem.pencadangan.index'))->assertOk()->assertSee($nama)->assertSee('Pencadangan otomatis')
+        ->assertSee('php artisan schedule:run')->assertSee('belum terdeteksi');
     $this->actingAs($admin)->get(route('sistem.pencadangan.unduh', $nama))->assertOk()->assertDownload($nama);
     $this->actingAs($admin)->get(route('sistem.pencadangan.unduh', 'lain.zip'))->assertNotFound();
 
