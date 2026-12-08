@@ -19,6 +19,7 @@
             <x-status-proposal :proposal="$proposal" />
         </div>
         <p class="mt-1 text-sm text-gray-600">{{ $periode->nama }} · {{ $periode->skema->jenis_kegiatan->label() }} · Ketua {{ $proposal->ketua->namaLengkap() }}</p>
+        @include('cetak._tombol', ['subjek' => $proposal, 'kode' => ['lembar_pengesahan', 'kontrak', 'bast']])
     </x-slot>
 
     <div class="py-6">

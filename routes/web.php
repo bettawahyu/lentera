@@ -10,7 +10,9 @@ use App\Http\Controllers\Admin\PeriodeHibahController;
 use App\Http\Controllers\Admin\PimpinanUnitController;
 use App\Http\Controllers\Admin\SeleksiController;
 use App\Http\Controllers\Admin\SkemaHibahController;
+use App\Http\Controllers\Admin\TemplatCetakController;
 use App\Http\Controllers\Admin\TemplateDokumenController as KelolaTemplateController;
+use App\Http\Controllers\CetakController;
 use App\Http\Controllers\DataDosenController;
 use App\Http\Controllers\Kelola\PengumumanController as KelolaPengumumanController;
 use App\Http\Controllers\NotifikasiController;
@@ -44,6 +46,7 @@ use App\Http\Controllers\UnduhDataController;
 use App\Http\Controllers\VerifikasiController;
 use App\Models\Pengumuman;
 use App\Models\Role;
+use App\Services\Cetak\DokumenCetak;
 use App\Services\IdentitasAplikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -249,6 +252,16 @@ Route::middleware(['auth', 'verified', 'role:'.Role::ADMIN_LPPM])->prefix('admin
     Route::get('/kuota', [AturanKuotaController::class, 'edit'])->name('kuota.edit');
     Route::put('/kuota', [AturanKuotaController::class, 'update'])->name('kuota.update');
 
+    Route::controller(TemplatCetakController::class)->prefix('templat-cetak')->name('templat-cetak.')
+        ->whereIn('kode', array_keys(DokumenCetak::JENIS))->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('/pengaturan', 'pengaturan')->name('pengaturan');
+            Route::get('/{kode}', 'edit')->name('edit');
+            Route::put('/{kode}', 'update')->name('update');
+            Route::match(['post', 'put'], '/{kode}/pratinjau', 'pratinjau')->name('pratinjau');
+            Route::delete('/{kode}', 'destroy')->name('destroy');
+        });
+
     Route::post('/periode/{periode}/kriteria', [KriteriaPenilaianController::class, 'store'])->name('periode.kriteria.store');
     Route::delete('/periode/{periode}/kriteria/{kriteria}', [KriteriaPenilaianController::class, 'destroy'])->name('periode.kriteria.destroy');
 
@@ -289,3 +302,7 @@ Route::middleware(['auth', 'verified', 'role:'.Role::ADMIN_LPPM])->prefix('admin
 require __DIR__.'/karya.php';
 require __DIR__.'/riwayat.php';
 require __DIR__.'/auth.php';
+
+// Printed documents (PDF) for a proposal, a review or a call, each from its template.
+Route::get('/cetak/{kode}/{id}', [CetakController::class, 'show'])->middleware(['auth', 'verified'])
+    ->whereIn('kode', array_keys(DokumenCetak::JENIS))->whereNumber('id')->name('cetak.dokumen');

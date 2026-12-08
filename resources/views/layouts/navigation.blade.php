@@ -61,6 +61,7 @@
                 ['Periode Hibah', 'admin.periode.index', ['admin.periode.*'], 'calendar'],
                 ['Aturan Kuota', 'admin.kuota.edit', ['admin.kuota.*'], 'sliders'],
                 ['Templat Dokumen', 'admin.template.index', ['admin.template.*'], 'file'],
+                ['Templat Cetak', 'admin.templat-cetak.index', ['admin.templat-cetak.*'], 'printer'],
             ]],
             'Seleksi' => ['filter', [
                 ['Seleksi Administrasi', 'admin.seleksi.index', ['admin.seleksi.*'], 'filter'],
