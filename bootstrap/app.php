@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AkunAktif;
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\JalankanTugasBerkala;
 use App\Http\Middleware\WajibGantiPassword;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);
-        $middleware->web(append: [AkunAktif::class, WajibGantiPassword::class]);
+        $middleware->web(append: [AkunAktif::class, WajibGantiPassword::class, JalankanTugasBerkala::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

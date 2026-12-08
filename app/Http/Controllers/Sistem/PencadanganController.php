@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\Sistem;
+
+use App\Http\Controllers\Controller;
+use App\Models\Pengaturan;
+use App\Services\Pencadangan;
+use App\Services\TugasBerkala;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * The system admin sets the automatic backup, makes one now, and downloads
+ * or deletes the ones on the server. Also shows when each recurring job last ran.
+ */
+class PencadanganController extends Controller
+{
+    public function __construct(private Pencadangan $cadangan) {}
+
+    public function index(TugasBerkala $tugas): View
+    {
+        return view('sistem.pencadangan.index', [
+            'cadangan' => $this->cadangan,
+            'daftar' => $this->cadangan->daftar(),
+            'tugas' => collect($tugas->daftar())->map(fn ($t, $nama) => [
+                'label' => $t['label'],
+                'terakhir' => $tugas->terakhir($nama),
+                'hasil' => $tugas->hasil($nama),
+            ]),
+            'hasilTerakhir' => Pengaturan::nilai('cadangan.hasil_terakhir'),
+            'zipAda' => class_exists(\ZipArchive::class),
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'frekuensi' => ['required', 'in:'.implode(',', array_keys(Pencadangan::FREKUENSI))],
+            'jam' => ['required', 'date_format:H:i'],
+            'simpan' => ['required', 'integer', 'between:1,60'],
+        ]);
+
+        Pengaturan::simpan('cadangan.aktif', $request->boolean('aktif') ? '1' : '0', $request->user());
+        Pengaturan::simpan('cadangan.frekuensi', $data['frekuensi'], $request->user());
+        Pengaturan::simpan('cadangan.jam', $data['jam'], $request->user());
+        Pengaturan::simpan('cadangan.simpan', (string) $data['simpan'], $request->user());
+        Pengaturan::simpan('cadangan.sertakan_berkas', $request->boolean('sertakan_berkas') ? '1' : '0', $request->user());
+
+        return redirect()->route('sistem.pencadangan.index')->with('status', 'Pengaturan pencadangan disimpan.');
+    }
+
+    public function store(): RedirectResponse
+    {
+        try {
+            $nama = $this->cadangan->buat();
+        } catch (RuntimeException $e) {
+            return redirect()->route('sistem.pencadangan.index')->withErrors(['cadangan' => 'Pencadangan gagal: '.$e->getMessage()]);
+        }
+
+        return redirect()->route('sistem.pencadangan.index')->with('status', "Cadangan {$nama} dibuat.");
+    }
+
+    public function unduh(string $nama): StreamedResponse
+    {
+        $path = $this->cadangan->path($nama);
+        abort_if($path === null, 404);
+
+        return Storage::download($path, $nama);
+    }
+
+    public function destroy(string $nama): RedirectResponse
+    {
+        abort_unless($this->cadangan->hapus($nama), 404);
+
+        return redirect()->route('sistem.pencadangan.index')->with('status', "Cadangan {$nama} dihapus.");
+    }
+}
