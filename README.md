@@ -1,34 +1,78 @@
 <p align="center"> <img width="312" height="312" align="center" alt="lentera logo" src="https://github.com/user-attachments/assets/8cc8cd5d-e898-43cb-94d1-32d12599c1b4" /> </p>
 
-LENTERA merupakan sistem informasi penelitian dan pengabdian kepada masyarakat (PkM) dosen. Aplikasi ini mendata profil dosen, publikasi, HKI, dan paten, serta menjalankan seluruh alur hibah LPPM: pengumuman, pengajuan proposal, pengesahan, seleksi, review, penetapan dan SK, kontrak, pencairan dana, logbook, monitoring dan evaluasi (monev), sampai laporan akhir.
+LENTERA merupakan sistem informasi penelitian dan pengabdian kepada masyarakat (PkM) dosen. Aplikasi ini mendata profil dosen, publikasi, HKI, paten, produk dan prototipe, modul ajar, serta riwayat penelitian dan PkM di luar hibah, dan menjalankan seluruh alur hibah LPPM: pengumuman, pengajuan proposal, pengesahan, seleksi, review, penetapan dan SK, kontrak, pencairan dana, logbook, monitoring dan evaluasi (monev), sampai laporan akhir.
 
-Dibangun dengan Laravel 13, Blade (Breeze), Tailwind CSS, dan Pest.
+Dibangun dengan Laravel 13, Blade (Breeze), Tailwind CSS, dan Pest. Bisa dipasang di shared hosting tanpa cron.
 <br>
 
 <img width="1366" height="643" alt="LENTERA-WEB" src="https://github.com/user-attachments/assets/1a41d577-c2ee-4553-987f-0f578c7e0eb7" />
 
+## Daftar isi
+
+- [Fitur](#fitur)
+- [Menjalankan secara lokal](#menjalankan-secara-lokal)
+- [Menjalankan di server produksi](#menjalankan-di-server-produksi)
+- [Alur hibah](#alur-hibah)
+- [Perintah terjadwal](#perintah-terjadwal)
+- [Integrasi luar](#integrasi-luar)
+- [Peran](#peran)
+- [Tampilan](#tampilan)
+- [Riwayat penambahan fitur](#riwayat-penambahan-fitur)
+- [Tes](#tes)
+- [Donasi](#donasi)
+
 ## Fitur
+
+### Dosen
 
 | Area | Yang bisa dilakukan |
 | --- | --- |
-| Profil dosen | Dosen melengkapi NIDN atau NUPTK, ID SINTA, prodi, dan data diri lain. |
-| Pengumuman | Admin LPPM dan operator menerbitkan pengumuman, bisa dijadwalkan dan ditujukan ke peran tertentu. Pembaca diberi notifikasi saat pengumuman terbit. |
+| Profil Dosen | Dosen melengkapi NIDN atau NUPTK, prodi, jabatan, riwayat pendidikan, data diri, foto, serta ID SINTA, Google Scholar, dan ORCID. Kartu Metrik SINTA menampilkan skor SINTA, h-index, dan sitasi beserta sumber dan tanggalnya (lihat [Integrasi luar](#integrasi-luar)). |
+| Akun | Setiap pengguna melihat email login dan mengganti kata sandinya. Akun tidak bisa dihapus sendiri. |
+| Pengajuan proposal | Dosen mengisi identitas, tim (dosen, mahasiswa, pihak luar), mitra untuk PkM, RAB, luaran, dan substansi PDF. Anggota dosen mengonfirmasi lewat undangan. Sistem memeriksa kelengkapan, plafon, batas honor, kuota keterlibatan, dan larangan mengajukan di skema yang sama sebelum proposal dikirim. |
+| Pelaksanaan | Ketua dan anggota dosen mengisi logbook. Ketua mengirim laporan kemajuan dengan laporan keuangan termin 1, melaporkan capaian luaran, lalu mengirim laporan akhir dengan laporan keuangan 100%. |
+| Publikasi, HKI, dan paten | Dosen mencatat publikasi, HKI, dan paten beserta penulis, pencipta, atau inventornya (termasuk pihak luar). Publikasi bisa diisi otomatis dari DOI (Crossref) atau diimpor dari profil ORCID. Admin LPPM atau operator memverifikasinya di menu Karya Dosen. |
+| Produk & Prototipe, Modul Ajar | Menu terpisah untuk produk atau prototipe (jenis, TKT 1 sampai 9, mitra pengguna, status) dan modul ajar (mata kuliah, ISBN, penerbit), diverifikasi seperti publikasi. |
+| Riwayat Penelitian dan Riwayat PkM | Dosen mencatat kegiatan mandiri atau berdana luar: sumber dana, tim, mitra, lokasi, SK, dan laporan akhir. PkM punya isian sasaran, dokumentasi, surat keterangan mitra, dan catatan dampak. Hibah LPPM tampil otomatis. Entri diverifikasi admin LPPM atau operator, dan ada peringatan bila judulnya mirip data lain. Bisa diunduh ke Excel. |
+| Luaran | Ketua proposal menautkan capaian luaran ke publikasi, HKI, paten, produk, atau modul ajar yang sudah dicatat. |
+| Cetak dokumen | Tim proposal mencetak PDF lembar pengesahan, kontrak, dan BAST proposalnya bila sudah berlaku. |
+
+### LPPM, pimpinan, dan pengelola
+
+| Area | Yang bisa dilakukan |
+| --- | --- |
+| Pengumuman | Admin LPPM dan operator menerbitkan pengumuman dengan gambar unggulan, bisa dijadwalkan dan ditujukan ke peran tertentu. Pembaca diberi notifikasi saat pengumuman terbit. |
 | Templat dokumen | Admin mengunggah templat proposal, laporan kemajuan, laporan keuangan, laporan akhir, dan logbook per skema dan tahun. |
-| Skema dan periode hibah | Admin mengatur skema, periode tahunan (jadwal, plafon, kuota, aturan honor, persentase termin), dan rubrik penilaian seleksi serta monev. |
-| Pengajuan proposal | Dosen mengisi identitas, tim (dosen, mahasiswa, pihak luar), mitra untuk PkM, RAB, luaran, dan substansi PDF. Anggota dosen mengonfirmasi lewat undangan. Sistem memeriksa kelengkapan, plafon, batas honor, dan kuota ketua atau anggota sebelum proposal dikirim. |
-| Pengesahan | Kaprodi atau dekan mengesahkan proposal dari unitnya sendiri. Admin menetapkan prodi atau fakultas tiap pimpinan di menu Unit pimpinan. |
+| Skema dan periode hibah | Admin mengatur skema beserta syarat pengusul, periode tahunan (jadwal, plafon, aturan honor, persentase termin), dan rubrik penilaian seleksi serta monev. |
+| Aturan kuota | Bawaannya tiap dosen maksimal 1 kali sebagai ketua dan 2 keterlibatan per tahun anggaran, dihitung terpisah untuk penelitian dan PkM (bisa digabung). Halaman ini juga menampilkan dosen yang sudah mencapai batas. Ketua yang kegiatannya masih berjalan di suatu skema tidak bisa mengajukan lagi di skema itu. |
+| Pengesahan | Kaprodi atau dekan mengesahkan proposal dari unitnya sendiri. Admin menetapkan prodi atau fakultas tiap pimpinan di menu Unit Pimpinan. |
 | Seleksi administrasi | Admin meloloskan, mengembalikan dengan batas perbaikan, atau menolak proposal. |
 | Review | Admin menugaskan dua reviewer per proposal, dengan peringatan bila reviewer satu prodi dengan ketua. Reviewer menilai tanpa melihat identitas tim, dengan skor berbobot 0 sampai 100. |
 | Penetapan dan SK | Admin melihat peringkat (rata-rata dua reviewer), menetapkan proposal yang didanai sesuai kuota, lalu mencatat nomor SK. Ketua bisa membaca komentar reviewer tanpa nama. |
 | Kontrak dan pencairan | Admin mencatat kontrak. Bagian keuangan mencatat termin 1 (bawaan 80%) dan termin 2 (sisanya) beserta bukti transfer. Admin LPPM hanya bisa melihat. |
-| Pelaksanaan | Ketua dan anggota dosen mengisi logbook. Ketua mengirim laporan kemajuan dengan laporan keuangan termin 1, melaporkan capaian luaran, lalu mengirim laporan akhir dengan laporan keuangan 100%. |
 | Monev | Admin menugaskan satu reviewer monev. Reviewer menilai laporan kemajuan dan logbook tanpa identitas tim, dengan hasil Sesuai rencana, Perlu tindak lanjut, atau Bermasalah. |
 | Verifikasi | Operator memverifikasi atau mengembalikan laporan akhir, dan memvalidasi atau menolak capaian luaran. |
 | Pemantauan | Operator dan admin melihat logbook yang tidak diisi 14 hari, laporan kemajuan atau akhir yang terlambat, dan monev yang belum ada hasilnya. |
-| Publikasi, HKI, dan paten | Dosen mencatat publikasi, HKI, dan paten beserta penulis, pencipta, atau inventornya (termasuk pihak luar). Kaprodi atau dekan memeriksa data dosen di unitnya, lalu LPPM memvalidasinya. Ketua proposal bisa menautkan capaian luaran ke data ini di halaman pelaksanaan. |
-| Notifikasi | Setiap langkah alur mengirim notifikasi di aplikasi, dan juga lewat email bila diaktifkan di Sistem > Email. |
+| Templat cetak | Admin LPPM menyunting templat PDF (lembar pengesahan, SK dengan lampiran penerima, kontrak, lembar penilaian reviewer, berita acara monev, BAST) di editor aplikasi, dengan placeholder, pratinjau, pilihan kertas, dan kop surat. PDF dibuat dengan dompdf, tanpa LibreOffice. |
+| Karya Dosen dan Riwayat Dosen | Admin LPPM dan operator memvalidasi karya dan riwayat semua dosen, mencatat riwayat untuk dosen, serta mengimpor riwayat dari templat Excel. Kaprodi hanya melihat dosen di prodinya. |
+| Mitra | Admin LPPM dan operator mengelola data master mitra, termasuk menerima atau menolak mitra baru yang ditambahkan dosen. |
+| Data Dosen | Admin LPPM, operator, dan kaprodi (prodinya saja) melihat detail kualifikasi dosen dan mengunduhnya ke Excel. Admin LPPM bisa mengaktifkan atau menonaktifkan akun dosen. |
+| Rekap Penelitian & PkM | Rekap per tahun, sumber dana, prodi, dan dosen, serta sebaran mitra dan lokasi untuk PkM, dengan unduhan Excel. Kaprodi hanya melihat prodinya. |
+| Unduh Data | Admin LPPM, operator, keuangan, pimpinan, dan kaprodi mengunduh data proposal dan karya dosen ke Excel. |
 | Ringkasan pimpinan | Pimpinan LPPM atau institusi melihat jumlah usulan dan yang didanai, dana disetujui dan dicairkan, serta luaran per tahun anggaran, dirinci per status, periode, dan fakultas. Hanya lihat. |
-| Pengguna dan peran | Admin sistem membuat akun, mengubah nama, email, dan kata sandi, serta mengatur peran tiap akun. |
+| Notifikasi | Setiap langkah alur mengirim notifikasi di aplikasi, dan juga lewat email bila diaktifkan di Sistem > Email. |
+
+### Admin sistem
+
+| Area | Yang bisa dilakukan |
+| --- | --- |
+| Pengguna dan peran | Membuat akun satu per satu atau mengimpornya dari templat Excel, mengubah nama, email, dan kata sandi, mengatur peran, serta mengaktifkan atau menonaktifkan akun. Tidak ada hapus akun; akun nonaktif tidak bisa masuk. |
+| Data master | Unit (fakultas dan prodi, bisa diimpor), rumpun ilmu, bidang fokus, jenis luaran, dan peringkat jurnal. |
+| Identitas aplikasi | Nama, logo, gambar landing, sakelar pendaftaran mandiri, dan batas domain email yang boleh mendaftar. |
+| Email | Server SMTP, alamat pengirim, sakelar notifikasi email, dan tombol kirim email uji. |
+| Integrasi SINTA | Akun API resmi SINTA (kata sandi disimpan terenkripsi) dengan tombol uji koneksi. |
+| Log aktivitas | Catatan masuk, keluar, gagal masuk, serta setiap tambah, ubah, dan hapus data, lengkap dengan nilai lama dan baru. Kata sandi dan rahasia tidak pernah dicatat. Disimpan 12 bulan. |
+| Pencadangan | Cadangan basis data (dan berkas unggahan bila dipilih) secara manual atau otomatis, unduh cadangan, salinan ke Google Drive, dan status tugas berkala. |
 
 ## Menjalankan secara lokal
 
@@ -133,6 +177,18 @@ Semua jadwal diatur di `App\Services\TugasBerkala`. **Tanpa cron** (shared hosti
 
 **Salinan ke Google Drive.** Di Sistem › Pencadangan, admin sistem mengisi Client ID dan Client secret dari OAuth client (jenis *Web application*) di Google Cloud Console, dengan Google Drive API aktif dan redirect URI yang ditampilkan di halaman itu, lalu mengklik *Hubungkan akun Google*. Setelah itu setiap cadangan ikut diunggah ke folder *Cadangan Sisfotabmas* di Drive akun tersebut (izin `drive.file`, jadi aplikasi hanya melihat berkas buatannya sendiri). Cadangan otomatis yang dipangkas dari server juga dihapus dari Drive. Dengan akun Gmail pribadi, OAuth client bisa dibuat sendiri; dengan akun email institusi (Google Workspace), pembuatan proyek Google Cloud atau izin aplikasinya biasanya diatur admin Workspace, jadi hubungi pengelola akun institusi. Bila layar persetujuan OAuth berjenis *External*, ubah statusnya ke *In production*: izin berstatus *Testing* kedaluwarsa setelah 7 hari. Bila tidak ada cadangan yang diunduh atau terkirim ke Drive selama 7 hari, admin sistem melihat pengingat di setiap halaman.
 
+## Integrasi luar
+
+Semua integrasi bersifat opsional; aplikasi tetap berjalan tanpa koneksinya.
+
+| Layanan | Dipakai untuk | Pengaturan |
+| --- | --- | --- |
+| SINTA | Skor SINTA, h-index, dan sitasi dosen. Bila akun API resmi diisi, tombol *Perbarui dari SINTA* di Profil Dosen memakai API. Bila belum, aplikasi membaca halaman profil publik SINTA paling sering sebulan sekali per dosen dengan User-Agent bot yang jujur. Dosen juga bisa menempelkan teks halaman SINTA-nya, atau mengisi dan mengoreksi metrik secara manual. | Sistem › Integrasi SINTA, atau `SINTA_API_*` dan `SINTA_USER_AGENT` di `.env`. Isian di aplikasi menimpa `.env`. |
+| Crossref | Mengisi data publikasi dari DOI dan melengkapi karya hasil impor ORCID. | `services.crossref.url` |
+| ORCID | Menampilkan karya di profil ORCID dosen untuk dipilih dan diimpor (maksimal 20 sekaligus, status Menunggu verifikasi). | `services.orcid.url` |
+| Google Drive | Menyalin setiap cadangan ke folder *Cadangan Sisfotabmas*. | Sistem › Pencadangan (lihat di atas). |
+| SMTP | Email verifikasi, reset kata sandi, dan notifikasi. | Sistem › Email, atau `MAIL_*` di `.env`. |
+
 ## Peran
 
 Peran disimpan di tabel `roles` dan `user_roles`, sehingga satu akun bisa punya beberapa peran. Pendaftaran mandiri otomatis mendapat peran `dosen`; peran lain diberikan admin sistem.
@@ -161,6 +217,21 @@ Tata letak meniru [Dash UI TailwindCSS](https://github.com/codescandy/dashui-tai
 
 ## Riwayat penambahan fitur
 
+- **#49 sampai #50** Server email diatur di aplikasi (Sistem > Email) dengan email uji; email notifikasi yang gagal hanya dicatat dan alur tetap berjalan.
+- **#47 sampai #48** Salinan cadangan ke Google Drive, status koneksi Drive, dan pengingat bila cadangan tidak diunduh atau dikirim selama 7 hari.
+- **#46** Cetak PDF dari templat yang disunting di aplikasi.
+- **#45** Impor publikasi lewat DOI (Crossref) dan ORCID.
+- **#44** Menu sendiri untuk Produk & Prototipe dan Modul Ajar.
+- **#43** Pencadangan otomatis dan tugas berkala tanpa cron, dengan pilihan cron untuk VPS.
+- **#42** Log aktivitas sistem.
+- **#41** Batas domain email pendaftaran dan pengaturan API SINTA di aplikasi.
+- **#40** Kuota keterlibatan per tahun dan larangan mengajukan di skema yang sama.
+- **#32, #38, #39** Metrik SINTA dari API resmi, halaman profil sebulan sekali, tempel teks, atau isi manual.
+- **#33 sampai #37** Riwayat Penelitian dan Riwayat PkM, master mitra dan wilayah, Rekap Penelitian & PkM, impor dan ekspor Excel riwayat, serta tata letak dua kolom Profil Dosen.
+- **#28 sampai #31** Menu Data Dosen, Akun dan Profil Dosen, aktif atau nonaktif akun, verifikasi karya oleh LPPM atau operator, dan halaman error kustom.
+- **#22 sampai #27** Identitas aplikasi, sidebar yang bisa diciutkan, verifikasi email dan ganti kata sandi saat login pertama, sakelar pendaftaran, impor pengguna dari Excel, tombol tampilkan kata sandi, serta notifikasi dan modal konfirmasi.
+- **#18 sampai #21** Tampilan Dash UI, DataTables, ikon, foto profil, data master, menu berkelompok, riwayat pendidikan, dan unduh Excel.
+- **#11 sampai #17** Halaman pimpinan dan admin sistem, publikasi, HKI, dan paten, serta menu Pelaksanaan.
 - **#10** Laporan akhir dengan laporan keuangan 100%, capaian dan validasi luaran, menu Verifikasi, pencairan termin 2, pengingat batas laporan, blokir pengusul yang menunggak laporan, dan syarat monev untuk usulan multitahun.
 - **#9** Logbook, laporan kemajuan, monev oleh satu reviewer tanpa identitas tim, dan menu Pemantauan untuk operator.
 - **#8** Pencatatan kontrak, pencairan termin 1 oleh keuangan, dan pengesahan yang dibatasi ke unit tiap kaprodi atau dekan.
@@ -173,3 +244,13 @@ Tata letak meniru [Dash UI TailwindCSS](https://github.com/codescandy/dashui-tai
 php artisan test
 vendor/bin/pint --test
 ```
+
+## Donasi
+
+LENTERA gratis dipakai dengan lisensi MIT. Bila aplikasi ini bermanfaat bagi kampus Anda dan ingin mendukung pengembangannya, donasi sukarela bisa dikirim ke:
+
+| Bank | Nomor rekening | Atas nama |
+| --- | --- | --- |
+| BCA | `0115115281` | Betta Wahyu R.M |
+
+Pastikan nama penerima yang muncul saat transfer adalah **Betta Wahyu R.M**. Pengembang tidak pernah meminta kata sandi, kode OTP, atau data akun bank Anda, dan donasi tidak ditukar dengan akses atau fitur khusus. Terima kasih atas dukungannya.
