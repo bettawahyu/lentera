@@ -31,6 +31,7 @@
                         @if ($peringatan->has($pen->reviewer_id))
                             <p class="mt-2 text-sm text-amber-700">Perhatian: {{ $peringatan->get($pen->reviewer_id) }}</p>
                         @endif
+                        @include('cetak._tombol', ['subjek' => $pen, 'kode' => ['penilaian_reviewer']])
 
                         @if ($pen->terkirim())
                             <table class="mt-4 min-w-full text-sm">

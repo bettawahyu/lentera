@@ -84,5 +84,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const { pasangTabelData } = await import('./tabel-data');
         pasangTabelData(gambarIkon);
     }
+    // The print template editor is only loaded on its own page.
+    const editorTemplat = document.querySelector('form[data-editor-templat]');
+    if (editorTemplat) {
+        const { pasangEditorTemplat } = await import('./editor-templat');
+        pasangEditorTemplat(editorTemplat);
+    }
     gambarIkon();
 });

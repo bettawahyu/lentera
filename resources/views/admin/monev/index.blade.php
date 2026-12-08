@@ -39,6 +39,7 @@
                             <div class="sm:col-span-3"><dt class="text-gray-500">Komentar untuk pengusul</dt><dd class="whitespace-pre-line">{{ $pen->komentar_untuk_pengusul }}</dd></div>
                             <div class="sm:col-span-3"><dt class="text-gray-500">Catatan internal</dt><dd class="whitespace-pre-line">{{ $pen->catatan_internal ?: '-' }}</dd></div>
                         </dl>
+                        @include('cetak._tombol', ['subjek' => $pen, 'kode' => ['berita_acara_monev']])
                         <form method="POST" action="{{ route('admin.monev.buka', [$p, $pen]) }}" class="mt-4 flex flex-wrap gap-3">
                             @csrf
                             <x-text-input name="alasan" placeholder="Alasan membuka kembali" class="flex-1" required />

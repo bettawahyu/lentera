@@ -12,6 +12,7 @@
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $proposal->judul }}</h2>
         <p class="mt-1 text-sm text-gray-600">{{ $proposal->periode->nama }} · {{ $proposal->periode->skema->jenis_kegiatan->label() }} · {{ $monev ? 'Monev' : 'Penilaian' }} tanpa identitas tim</p>
+        @include('cetak._tombol', ['subjek' => $penilaian, 'kode' => ['penilaian_reviewer', 'berita_acara_monev']])
     </x-slot>
 
     <div class="py-6">
