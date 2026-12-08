@@ -139,7 +139,7 @@ test('a lecturer leads at most the allowed number of proposals per call', functi
 
     $kedua = Proposal::factory()->lengkap()->create(['periode_id' => $pertama->periode_id, 'ketua_id' => $pertama->ketua_id]);
 
-    expect(kekurangan($kedua))->toContain('Ketua sudah mengajukan 1 proposal sebagai ketua di periode ini (maksimal 1).');
+    expect(implode(' ', kekurangan($kedua)))->toContain('sudah menjadi ketua di 1 proposal Penelitian tahun '.now()->year.' (maksimal 1)');
 });
 
 test('endorsement moves the proposal to LPPM', function () {

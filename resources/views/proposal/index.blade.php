@@ -16,7 +16,7 @@
             <x-kartu ikon="gift" judul="Hibah yang sedang dibuka">
                 @forelse ($periodeDibuka as $periode)
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 py-3 last:border-0">
-                        @php(['ringkasan' => $ringkasan, 'kekurangan' => $kekurangan] = $syarat[$periode->id])
+                        @php(['ringkasan' => $ringkasan, 'kekurangan' => $kekurangan, 'draf' => $draf] = $syarat[$periode->id])
                         <div>
                             <p class="font-medium text-gray-900">{{ $periode->nama }}</p>
                             <p class="text-sm text-gray-600">{{ $periode->skema->jenis_kegiatan->label() }} · plafon <x-rupiah :nilai="$periode->dana_maksimal" /> · ditutup {{ $periode->tgl_tutup->translatedFormat('d M Y') }}</p>
@@ -24,7 +24,9 @@
                                 <p class="mt-1 text-xs text-gray-500">Syarat: {{ implode(' · ', $ringkasan) }}</p>
                             @endif
                         </div>
-                        @if ($dosen && $kekurangan)
+                        @if ($dosen && $draf)
+                            <x-tombol-tautan href="{{ route('proposal.show', $draf) }}" ikon="edit">Lanjutkan draf</x-tombol-tautan>
+                        @elseif ($dosen && $kekurangan)
                             <x-secondary-button type="button" ikon="file-plus" x-data x-on:click="$dispatch('open-modal', 'syarat-{{ $periode->id }}')">Buat proposal</x-secondary-button>
                             <x-modal name="syarat-{{ $periode->id }}" maxWidth="lg" focusable>
                                 <div class="p-6">

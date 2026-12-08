@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProposalAnggota;
+use App\Services\KuotaKeterlibatan;
 use App\Services\Pemberitahu;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,12 +21,15 @@ class UndanganController extends Controller
         return view('proposal.undangan', ['anggota' => $anggota->load('proposal.ketua', 'proposal.periode.skema')]);
     }
 
-    public function jawab(Request $request, string $token, Pemberitahu $pemberitahu): RedirectResponse
+    public function jawab(Request $request, string $token, Pemberitahu $pemberitahu, KuotaKeterlibatan $kuota): RedirectResponse
     {
         $anggota = $this->undanganMilik($request, $token);
         abort_unless($anggota->proposal->bisaDiubah(), 403);
 
         $bersedia = $request->validate(['jawaban' => ['required', 'in:terima,tolak']])['jawaban'] === 'terima';
+        if ($bersedia && ($penuh = $kuota->kekuranganAnggota($anggota->dosen, $anggota->proposal->periode, $anggota->proposal))) {
+            return back()->withErrors(['jawaban' => $penuh[0].' Undangan ini belum bisa diterima.']);
+        }
         $anggota->forceFill([
             'dikonfirmasi_at' => $bersedia ? now() : null,
             'ditolak_at' => $bersedia ? null : now(),

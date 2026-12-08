@@ -39,8 +39,6 @@ class PeriodeHibahController extends Controller
                 'honor_diizinkan' => $dipilih?->honor_diizinkan ?? false,
                 'batas_honor_persen' => $dipilih?->batas_honor_persen,
                 'termin_pertama_persen' => 80,
-                'maks_sebagai_ketua' => 1,
-                'maks_sebagai_anggota' => 2,
                 'status' => StatusPeriode::Draft,
             ]),
         ]);
@@ -89,8 +87,6 @@ class PeriodeHibahController extends Controller
             'honor_diizinkan' => ['boolean'],
             'batas_honor_persen' => ['nullable', 'integer', 'between:1,100'],
             'termin_pertama_persen' => ['required', 'integer', 'between:1,100'],
-            'maks_sebagai_ketua' => ['required', 'integer', 'min:1'],
-            'maks_sebagai_anggota' => ['required', 'integer', 'min:0'],
             'status' => ['required', Rule::enum(StatusPeriode::class)],
         ]);
         $data['honor_diizinkan'] = $request->boolean('honor_diizinkan');

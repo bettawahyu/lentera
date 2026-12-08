@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 class AlurProposal
 {
-    public function __construct(private Pemberitahu $pemberitahu, private SyaratSkema $syarat) {}
+    public function __construct(private Pemberitahu $pemberitahu, private SyaratSkema $syarat, private KuotaKeterlibatan $kuota) {}
 
     /**
      * Everything that still stops the lead from sending the proposal, as messages
@@ -88,7 +88,7 @@ class AlurProposal
         }
 
         if ($proposal->status === StatusProposal::Draft) {
-            array_push($masalah, ...$this->pelanggaranKuota($proposal));
+            array_push($masalah, ...$this->kuota->pelanggaran($proposal));
             foreach ($this->tunggakan($proposal->ketua) as $laporan) {
                 $masalah[] = "Kirim dulu {$laporan} yang sudah lewat batas.";
             }
@@ -280,36 +280,6 @@ class AlurProposal
     /**
      * @return list<string>
      */
-    private function pelanggaranKuota(Proposal $proposal): array
-    {
-        $periode = $proposal->periode;
-        $masalah = [];
-
-        $sebagaiKetua = Proposal::where('periode_id', $periode->id)
-            ->where('ketua_id', $proposal->ketua_id)
-            ->whereKeyNot($proposal->id)
-            ->where(fn ($q) => $q->whereNotNull('dikirim_at')->orWhere('status', '!=', StatusProposal::Draft))
-            ->where('status', '!=', StatusProposal::TidakDidanai)
-            ->count();
-        if ($sebagaiKetua >= $periode->maks_sebagai_ketua) {
-            $masalah[] = "Ketua sudah mengajukan {$sebagaiKetua} proposal sebagai ketua di periode ini (maksimal {$periode->maks_sebagai_ketua}).";
-        }
-
-        foreach ($proposal->anggota->where('tipe', TipeAnggota::Dosen)->whereNull('ditolak_at') as $anggota) {
-            $sebagaiAnggota = Proposal::where('periode_id', $periode->id)
-                ->whereKeyNot($proposal->id)
-                ->where(fn ($q) => $q->whereNotNull('dikirim_at')->orWhere('status', '!=', StatusProposal::Draft))
-                ->where('status', '!=', StatusProposal::TidakDidanai)
-                ->whereHas('anggota', fn ($q) => $q->where('dosen_id', $anggota->dosen_id)->whereNull('ditolak_at'))
-                ->count();
-            if ($sebagaiAnggota >= $periode->maks_sebagai_anggota) {
-                $masalah[] = "{$anggota->nama} sudah menjadi anggota di {$sebagaiAnggota} proposal periode ini (maksimal {$periode->maks_sebagai_anggota}).";
-            }
-        }
-
-        return $masalah;
-    }
-
     private function pindahStatus(Proposal $proposal, StatusProposal $tujuan, ?User $oleh, ?string $catatan): void
     {
         $asal = $proposal->status;
