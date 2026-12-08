@@ -251,6 +251,6 @@ LENTERA gratis dipakai dengan lisensi MIT. Bila aplikasi ini bermanfaat bagi kam
 
 | Bank | Nomor rekening | Atas nama |
 | --- | --- | --- |
-| BCA | `0115115281` | Betta Wahyu R.M |
+| BCA | `011-511-5281` | Betta Wahyu R.M |
 
 Pastikan nama penerima yang muncul saat transfer adalah **Betta Wahyu R.M**. Pengembang tidak pernah meminta kata sandi, kode OTP, atau data akun bank Anda, dan donasi tidak ditukar dengan akses atau fitur khusus. Terima kasih atas dukungannya.
