@@ -98,6 +98,7 @@
                 ['Peringkat Jurnal', 'sistem.peringkat-jurnal.index', ['sistem.peringkat-jurnal.*'], 'star'],
             ]] : null,
             $pengguna->hasRole(Role::ADMIN_SISTEM) ? ['Identitas Aplikasi', 'sistem.identitas.edit', ['sistem.identitas.*'], 'image'] : null,
+            $pengguna->hasRole(Role::ADMIN_SISTEM) ? ['Email', 'sistem.email.edit', ['sistem.email.*'], 'mail'] : null,
             $pengguna->hasRole(Role::ADMIN_SISTEM) ? ['Integrasi SINTA', 'sistem.sinta.edit', ['sistem.sinta.*'], 'link'] : null,
             $pengguna->hasRole(Role::ADMIN_SISTEM) ? ['Log Aktivitas', 'sistem.log-aktivitas.index', ['sistem.log-aktivitas.*'], 'list'] : null,
             $pengguna->hasRole(Role::ADMIN_SISTEM) ? ['Pencadangan', 'sistem.pencadangan.index', ['sistem.pencadangan.*'], 'hard-drive'] : null,

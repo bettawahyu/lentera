@@ -26,7 +26,7 @@ Dibangun dengan Laravel 13, Blade (Breeze), Tailwind CSS, dan Pest.
 | Verifikasi | Operator memverifikasi atau mengembalikan laporan akhir, dan memvalidasi atau menolak capaian luaran. |
 | Pemantauan | Operator dan admin melihat logbook yang tidak diisi 14 hari, laporan kemajuan atau akhir yang terlambat, dan monev yang belum ada hasilnya. |
 | Publikasi, HKI, dan paten | Dosen mencatat publikasi, HKI, dan paten beserta penulis, pencipta, atau inventornya (termasuk pihak luar). Kaprodi atau dekan memeriksa data dosen di unitnya, lalu LPPM memvalidasinya. Ketua proposal bisa menautkan capaian luaran ke data ini di halaman pelaksanaan. |
-| Notifikasi | Setiap langkah alur mengirim notifikasi di aplikasi, dan juga lewat email bila `NOTIFIKASI_EMAIL=true`. |
+| Notifikasi | Setiap langkah alur mengirim notifikasi di aplikasi, dan juga lewat email bila diaktifkan di Sistem > Email. |
 | Ringkasan pimpinan | Pimpinan LPPM atau institusi melihat jumlah usulan dan yang didanai, dana disetujui dan dicairkan, serta luaran per tahun anggaran, dirinci per status, periode, dan fakultas. Hanya lihat. |
 | Pengguna dan peran | Admin sistem membuat akun, mengubah nama, email, dan kata sandi, serta mengatur peran tiap akun. |
 
@@ -64,11 +64,11 @@ Seeder juga membuat satu periode hibah Penelitian Dosen Pemula yang sedang dibuk
 
 ### Email
 
-Notifikasi selalu tampil di aplikasi. Untuk juga mengirim email, isi variabel `MAIL_*` dengan SMTP kampus lalu set `NOTIFIKASI_EMAIL=true` di `.env`. Bawaannya `MAIL_MAILER=log`, jadi email hanya ditulis ke `storage/logs`.
+Notifikasi selalu tampil di aplikasi. Server email (host SMTP, port, enkripsi, akun dan kata sandi email, alamat dan nama pengirim) serta pilihan mengirim notifikasi lewat email diatur admin sistem di menu **Sistem > Email**, lengkap dengan tombol kirim email uji. Kata sandi disimpan terenkripsi dengan `APP_KEY`, jadi isi ulang bila `APP_KEY` berganti. Isian di aplikasi menimpa `MAIL_*` dan `NOTIFIKASI_EMAIL` di `.env`; selama host SMTP belum diisi di mana pun, bawaannya `MAIL_MAILER=log`, jadi email hanya ditulis ke `storage/logs`.
 
 Admin sistem bisa menutup pendaftaran mandiri di halaman Identitas Aplikasi, lalu membuat akun satu per satu atau mengimpornya dari templat Excel di menu Pengguna. Templat impor berisi kolom kata sandi awal, yang wajib diganti pengguna saat pertama kali masuk; hapus file itu setelah diimpor.
 
-Akun yang mendaftar sendiri harus membuka tautan verifikasi di emailnya sebelum bisa memakai aplikasi. Selama `MAIL_MAILER=log`, tautan itu ada di `storage/logs/laravel.log`.
+Akun yang mendaftar sendiri harus membuka tautan verifikasi di emailnya sebelum bisa memakai aplikasi. Selama server email belum diatur, tautan itu ada di `storage/logs/laravel.log`.
 
 ## Menjalankan di server produksi
 
@@ -80,10 +80,9 @@ APP_DEBUG=false
 APP_URL=https://alamat-aplikasi-kampus
 LOG_LEVEL=warning
 SESSION_SECURE_COOKIE=true
-MAIL_MAILER=smtp
 ```
 
-Isi juga `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS` dengan SMTP kampus, karena pendaftaran butuh email verifikasi. Jalankan aplikasi hanya lewat HTTPS dan arahkan web server ke folder `public/`.
+Setelah masuk sebagai admin sistem, atur server email di **Sistem > Email** dan kirim email uji, karena pendaftaran butuh email verifikasi. Jalankan aplikasi hanya lewat HTTPS dan arahkan web server ke folder `public/`.
 
 ```sh
 composer install --no-dev --optimize-autoloader

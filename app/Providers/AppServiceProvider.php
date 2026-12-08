@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\IdentitasAplikasi;
 use App\Services\PencatatAktivitas;
+use App\Services\PengaturanEmail;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(IdentitasAplikasi::class);
         $this->app->singleton(PencatatAktivitas::class);
+        $this->app->singleton(PengaturanEmail::class);
     }
 
     /**
@@ -33,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(IdentitasAplikasi::class)->terapkanKeConfig();
+        $this->app->make(PengaturanEmail::class)->terapkanKeConfig();
         $this->catatAktivitas();
 
         Gate::define('kelola-pengumuman', fn (User $user) => $user->hasRole(Role::ADMIN_LPPM, Role::OPERATOR));
