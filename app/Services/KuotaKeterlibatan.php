@@ -225,14 +225,16 @@ class KuotaKeterlibatan
     }
 
     /**
-     * Proposals of that budget year, plus multi-year grants from earlier years
-     * still planned to run that year whose next year has not been proposed yet.
+     * Proposals of that budget year, plus unfinished multi-year grants from
+     * earlier years still planned to run that year whose next year has not been
+     * proposed yet.
      */
     private function berlakuDiTahun(Builder $query, int $tahun): void
     {
         $query->where(fn ($q) => $q
             ->whereHas('periode', fn ($p) => $p->where('tahun_anggaran', $tahun))
             ->orWhere(fn ($m) => $m
+                ->whereIn('status', self::BELUM_SELESAI)
                 ->whereHas('periode', fn ($p) => $p->where('tahun_anggaran', '<', $tahun)
                     ->whereRaw('periode_hibah.tahun_anggaran + proposal.lama_tahun - proposal.tahun_ke >= ?', [$tahun]))
                 ->whereNotExists(fn ($s) => $s->selectRaw('1')->from('proposal as lanjutan')

@@ -80,6 +80,10 @@ test('a multi-year grant from last year counts until its next year is proposed',
 
     expect(kuota()->keterlibatan($dosen, $periode))->toHaveCount(1);
 
+    $lalu->forceFill(['status' => StatusProposal::Selesai])->save();
+    expect(kuota()->keterlibatan($dosen, $periode))->toBeEmpty();
+    $lalu->forceFill(['status' => StatusProposal::Berjalan])->save();
+
     $lanjutan = proposalTerkirim($dosen, ['proposal_induk_id' => $lalu->id, 'tahun_ke' => 2, 'lama_tahun' => 2]);
 
     expect(kuota()->keterlibatan($dosen, $periode)->pluck('proposal.id')->all())->toBe([$lanjutan->id]);
