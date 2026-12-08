@@ -121,9 +121,12 @@ class CadanganDrive
             ->get(config('services.google_drive.api_url').'/about', ['fields' => 'user(emailAddress)']))
             ->json('user.emailAddress');
 
-        Pengaturan::simpan(self::PENGATURAN['refresh_token'], Crypt::encryptString($token['refresh_token']), $oleh);
+        // Everything Google has to answer comes first, so a failure saves nothing.
+        $folder = $this->buatFolder($akses);
+
+        Pengaturan::simpan(self::PENGATURAN['folder_id'], $folder, $oleh);
         Pengaturan::simpan(self::PENGATURAN['akun'], $akun, $oleh);
-        Pengaturan::simpan(self::PENGATURAN['folder_id'], $this->buatFolder($akses), $oleh);
+        Pengaturan::simpan(self::PENGATURAN['refresh_token'], Crypt::encryptString($token['refresh_token']), $oleh);
         Pengaturan::simpan(self::PENGATURAN['berkas'], null, $oleh);
         Pengaturan::simpan(self::PENGATURAN['hasil'], null, $oleh);
     }

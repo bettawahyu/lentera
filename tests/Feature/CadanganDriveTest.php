@@ -140,3 +140,16 @@ test('only the system admin reaches the Drive settings', function () {
     $this->actingAs($dosen)->get(route('sistem.pencadangan.drive.hubungkan'))->assertForbidden();
     $this->actingAs($dosen)->get(route('profile.edit'))->assertDontSee('disalin keluar server');
 });
+
+test('a connection is saved only once its folder exists on Drive', function () {
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'akses', 'refresh_token' => 'segar']),
+        'www.googleapis.com/drive/v3/about*' => Http::response(['user' => ['emailAddress' => 'lppm@kampus.ac.id']]),
+        'www.googleapis.com/drive/v3/files*' => Http::response(['error' => ['message' => 'Rate limit']], 500),
+    ]);
+    Pengaturan::simpan('gdrive.client_id', 'klien');
+    Pengaturan::simpan('gdrive.client_secret', Crypt::encryptString('rahasia'));
+
+    expect(fn () => app(CadanganDrive::class)->sambungkan('kode', null))->toThrow(RuntimeException::class, 'Rate limit');
+    expect(app(CadanganDrive::class)->terhubung())->toBeFalse()->and(app(CadanganDrive::class)->akun())->toBeNull();
+});
