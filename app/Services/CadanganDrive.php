@@ -39,6 +39,26 @@ class CadanganDrive
         'berkas' => 'gdrive.berkas',
     ];
 
+    public const STATUS = [
+        'tidak_tersedia' => 'Tidak tersedia',
+        'tidak_terhubung' => 'Tidak terhubung',
+        'terhubung' => 'Terhubung',
+    ];
+
+    /**
+     * Not available until an OAuth client is filled in (then the admin is only
+     * reminded to download), not connected until an account is connected or
+     * after Google stops honouring it, connected otherwise.
+     */
+    public function status(): string
+    {
+        return match (true) {
+            ! $this->siap() => 'tidak_tersedia',
+            ! $this->terhubung() => 'tidak_terhubung',
+            default => 'terhubung',
+        };
+    }
+
     /** Client ID and secret are filled in. */
     public function siap(): bool
     {
@@ -269,6 +289,10 @@ class CadanganDrive
             'client_secret' => $this->clientSecret(),
         ]);
         if ($jawaban->json('error') === 'invalid_grant') {
+            if (($isian['grant_type'] ?? null) === 'refresh_token') {
+                // Revoked or expired for good: show Drive as not connected.
+                Pengaturan::simpan(self::PENGATURAN['refresh_token'], null);
+            }
             throw new RuntimeException('Izin Google Drive sudah tidak berlaku (dicabut, atau aplikasi OAuth masih berstatus Testing sehingga kedaluwarsa 7 hari). Hubungkan ulang akun Google.');
         }
         if ($jawaban->failed() || blank($jawaban->json('access_token'))) {
